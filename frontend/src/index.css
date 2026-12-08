@@ -1,11 +1,26 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     font-family: 'Nunito', system-ui, -apple-system, sans-serif;
-    background: radial-gradient(circle at top left, #F0F7FF 0%, #FFFBEB 55%, #FDF2F8 100%);
-    min-height: 100vh;
+    background: radial-gradient(
+      circle at top left,
+      #fff0f7 0%,
+      #fffbeb 52%,
+      #f3e8ff 100%
+    );
+    min-height: 100dvh;
     overflow-x: hidden;
+    touch-action: manipulation;
+  }
+
+  button,
+  [role="button"] {
+    touch-action: manipulation;
   }
 }
 
@@ -27,8 +42,25 @@
   transform: rotateY(180deg);
 }
 
-/* Subtle playful pattern */
+/* Cute pastel dot pattern for Bé Xoài */
 .bg-toy-dots {
-  background-image: radial-gradient(rgba(59, 130, 246, 0.12) 1.5px, transparent 1.5px);
+  background-image: radial-gradient(
+    rgba(244, 114, 182, 0.16) 1.6px,
+    transparent 1.6px
+  );
   background-size: 24px 24px;
+}
+
+/* Hide scrollbars on horizontal pill strips while allowing touch scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Safe area padding for notched phones & tablets */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }

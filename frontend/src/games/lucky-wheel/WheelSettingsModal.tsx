@@ -15,14 +15,14 @@ interface WheelSettingsModalProps {
 }
 
 const PRESET_COLORS = [
-  '#FF6B6B',
+  '#FF78C4',
   '#4ECDC4',
   '#FFD93D',
   '#6BCB77',
   '#A66CFF',
   '#FF9F43',
   '#4D96FF',
-  '#FF78C4',
+  '#FF6B6B',
 ];
 
 export const WheelSettingsModal: React.FC<WheelSettingsModalProps> = ({
@@ -90,34 +90,34 @@ export const WheelSettingsModal: React.FC<WheelSettingsModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4 backdrop-blur-xs"
         >
           <motion.div
             initial={{ scale: 0.92, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.92, opacity: 0 }}
-            className="relative w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl border-4 border-violet-200 max-h-[90vh] overflow-y-auto"
+            className="relative w-full max-w-2xl rounded-3xl bg-white p-4 sm:p-6 shadow-2xl border-4 border-violet-200 max-h-[88dvh] overflow-y-auto"
           >
             <button
               onClick={onClose}
-              className="absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-slate-100 cursor-pointer"
+              className="absolute right-3.5 top-3.5 rounded-full p-2 text-slate-400 hover:bg-slate-100 cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
 
-            <h2 className="text-2xl font-black text-slate-800">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-800 pr-8">
               ⚙️ Cài Đặt Vòng Quay (Phụ Huynh)
             </h2>
 
             {/* Switch preset */}
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap">
               {configs.map((cfg) => (
                 <button
                   key={cfg.id}
                   type="button"
                   onClick={() => onSelectConfig(cfg.id)}
                   className={[
-                    'rounded-xl px-3.5 py-2 text-sm font-extrabold border-2 cursor-pointer transition-colors',
+                    'shrink-0 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-extrabold border-2 cursor-pointer transition-colors',
                     cfg.id === activeConfig.id
                       ? 'bg-violet-500 text-white border-violet-600'
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-violet-50',
@@ -128,7 +128,7 @@ export const WheelSettingsModal: React.FC<WheelSettingsModalProps> = ({
               ))}
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               <div>
                 <label className="block text-sm font-extrabold text-slate-700 mb-1">
                   Tên bộ vòng quay
@@ -142,7 +142,7 @@ export const WheelSettingsModal: React.FC<WheelSettingsModalProps> = ({
               </div>
 
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-extrabold text-slate-700">
                     Các ô trên vòng quay ({segments.length} ô)
                   </span>
@@ -159,63 +159,75 @@ export const WheelSettingsModal: React.FC<WheelSettingsModalProps> = ({
                 {segments.map((seg, idx) => (
                   <div
                     key={seg.id}
-                    className="grid grid-cols-12 items-center gap-2 rounded-2xl bg-slate-50 p-2.5 border border-slate-200"
+                    className="flex flex-col sm:grid sm:grid-cols-12 sm:items-center gap-2 rounded-2xl bg-slate-50 p-2.5 border border-slate-200"
                   >
-                    <input
-                      type="text"
-                      value={seg.emoji}
-                      onChange={(e) =>
-                        handleSegmentChange(idx, 'emoji', e.target.value)
-                      }
-                      className="col-span-2 rounded-xl border border-slate-200 bg-white py-1.5 text-center text-xl"
-                      title="Emoji"
-                    />
-                    <input
-                      type="text"
-                      value={seg.label}
-                      onChange={(e) =>
-                        handleSegmentChange(idx, 'label', e.target.value)
-                      }
-                      placeholder="Nội dung ô..."
-                      className="col-span-5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-bold"
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      max={200}
-                      value={seg.starReward ?? 0}
-                      onChange={(e) =>
-                        handleSegmentChange(
-                          idx,
-                          'starReward',
-                          Math.max(0, parseInt(e.target.value || '0', 10))
-                        )
-                      }
-                      className="col-span-2 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-center text-sm font-bold text-amber-600"
-                      title="Số sao thưởng"
-                    />
-                    <input
-                      type="color"
-                      value={seg.color}
-                      onChange={(e) =>
-                        handleSegmentChange(idx, 'color', e.target.value)
-                      }
-                      className="col-span-2 h-9 w-full cursor-pointer rounded-lg border-0 bg-transparent"
-                      title="Màu ô"
-                    />
-                    <button
-                      type="button"
-                      disabled={segments.length <= 2}
-                      onClick={() => handleRemoveSegment(idx)}
-                      className="col-span-1 flex justify-center text-slate-400 hover:text-rose-500 disabled:opacity-30 cursor-pointer"
-                      title="Xóa ô"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-2 sm:col-span-7">
+                      <input
+                        type="text"
+                        value={seg.emoji}
+                        onChange={(e) =>
+                          handleSegmentChange(idx, 'emoji', e.target.value)
+                        }
+                        className="w-12 sm:w-14 shrink-0 rounded-xl border border-slate-200 bg-white py-1.5 text-center text-xl"
+                        title="Emoji"
+                      />
+                      <input
+                        type="text"
+                        value={seg.label}
+                        onChange={(e) =>
+                          handleSegmentChange(idx, 'label', e.target.value)
+                        }
+                        placeholder="Nội dung ô..."
+                        className="flex-1 min-w-0 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-bold"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-2 sm:col-span-5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-bold text-slate-400 sm:hidden">
+                          Sao:
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={200}
+                          value={seg.starReward ?? 0}
+                          onChange={(e) =>
+                            handleSegmentChange(
+                              idx,
+                              'starReward',
+                              Math.max(0, parseInt(e.target.value || '0', 10))
+                            )
+                          }
+                          className="w-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-center text-sm font-bold text-amber-600"
+                          title="Số sao thưởng"
+                        />
+                      </div>
+
+                      <input
+                        type="color"
+                        value={seg.color}
+                        onChange={(e) =>
+                          handleSegmentChange(idx, 'color', e.target.value)
+                        }
+                        className="h-9 w-11 shrink-0 cursor-pointer rounded-lg border-0 bg-transparent"
+                        title="Màu ô"
+                      />
+
+                      <button
+                        type="button"
+                        disabled={segments.length <= 2}
+                        onClick={() => handleRemoveSegment(idx)}
+                        className="rounded-xl p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-500 disabled:opacity-30 cursor-pointer"
+                        title="Xóa ô"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
                 <p className="text-xs font-semibold text-slate-400">
-                  Mẹo: Cột số màu vàng là số Sao thưởng tự động cộng cho bé khi quay trúng ô đó.
+                  Mẹo: Ô số màu vàng là số Sao tự động cộng cho Bé Xoài khi quay trúng.
                 </p>
               </div>
 

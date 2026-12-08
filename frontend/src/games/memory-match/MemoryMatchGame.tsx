@@ -9,7 +9,7 @@ import { ToyButton } from '../../components/ui/ToyButton';
 import { VictoryModal } from '../../components/ui/VictoryModal';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
-type ThemeKey = 'animals' | 'fruits' | 'space';
+type ThemeKey = 'princess' | 'fruits' | 'animals' | 'space';
 
 interface CardItem {
   uid: string;
@@ -18,21 +18,29 @@ interface CardItem {
   isMatched: boolean;
 }
 
-const THEMES: Record<ThemeKey, { label: string; icon: string; items: string[] }> = {
-  animals: {
-    label: 'Động vật',
-    icon: '🐾',
-    items: ['🐶', '🐱', '🐰', '🐼', '🦁', '🐸', '🦊', '🐵', '🐧', '🦄'],
+const THEMES: Record<
+  ThemeKey,
+  { label: string; icon: string; items: string[] }
+> = {
+  princess: {
+    label: 'Công chúa',
+    icon: '👑',
+    items: ['🥭', '👑', '🦄', '🧚‍♀️', '🎀', '🌸', '🍭', '🦋', '💖', '🩰'],
   },
   fruits: {
     label: 'Trái cây',
-    icon: '🍓',
-    items: ['🍎', '🍌', '🍉', '🍇', '🍓', '🍍', '🍑', '🥝', '🍒', '🥭'],
+    icon: '🥭',
+    items: ['🥭', '🍓', '🍑', '🍒', '🍍', '🍉', '🍇', '🥝', '🍎', '🍌'],
+  },
+  animals: {
+    label: 'Thú cưng',
+    icon: '🐰',
+    items: ['🐰', '🐱', '🐶', '🐼', '🦊', '🦁', '🐸', '🐵', '🐧', '🦄'],
   },
   space: {
     label: 'Vũ trụ',
     icon: '🚀',
-    items: ['🚀', '🪐', '🌍', '🌕', '⭐', '☄️', '🛸', '👩‍🚀', '🌞', '🌌'],
+    items: ['🚀', '🪐', '🌍', '🌕', '⭐', '☄️', '🛸', '👩‍🚀', '🌞', '🌈'],
   },
 };
 
@@ -40,18 +48,39 @@ const DIFFICULTIES: Record<
   Difficulty,
   { label: string; pairs: number; colsClass: string; baseStars: number }
 > = {
-  easy: { label: 'Dễ (3×4)', pairs: 6, colsClass: 'grid-cols-3 sm:grid-cols-4', baseStars: 15 },
-  medium: { label: 'Vừa (4×4)', pairs: 8, colsClass: 'grid-cols-4', baseStars: 25 },
-  hard: { label: 'Khó (4×5)', pairs: 10, colsClass: 'grid-cols-4 sm:grid-cols-5', baseStars: 35 },
+  easy: {
+    label: 'Dễ (3×4)',
+    pairs: 6,
+    colsClass: 'grid-cols-3 sm:grid-cols-4',
+    baseStars: 15,
+  },
+  medium: {
+    label: 'Vừa (4×4)',
+    pairs: 8,
+    colsClass: 'grid-cols-4',
+    baseStars: 25,
+  },
+  hard: {
+    label: 'Khó (4×5)',
+    pairs: 10,
+    colsClass: 'grid-cols-4 sm:grid-cols-5',
+    baseStars: 35,
+  },
 };
 
 export const MemoryMatchGame: React.FC = () => {
-  const { activeProfile, updateStars, setRoute } = useKidStore();
+  const {
+    activeProfile,
+    updateStars,
+    addLocalStars,
+    recordGamePlay,
+    setRoute,
+  } = useKidStore();
   const { playClick, playCorrect, playWrong } = useSoundEffects();
   const queryClient = useQueryClient();
 
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
-  const [theme, setTheme] = useState<ThemeKey>('animals');
+  const [theme, setTheme] = useState<ThemeKey>('princess');
   const [cards, setCards] = useState<CardItem[]>([]);
   const [flippedIndices, setFlippedIndices] = useState<number[]>([]);
   const [isLocked, setIsLocked] = useState(false);
@@ -131,7 +160,6 @@ export const MemoryMatchGame: React.FC = () => {
           setFlippedIndices([]);
           setIsLocked(false);
 
-          // Check victory
           if (matchedDeck.every((c) => c.isMatched)) {
             const duration = Math.max(
               1,
@@ -148,6 +176,7 @@ export const MemoryMatchGame: React.FC = () => {
 
             setScore(finalScore);
             setVictoryInfo({ open: true, score: finalScore, stars });
+            recordGamePlay('MemoryMatch');
 
             if (activeProfile) {
               api
@@ -163,10 +192,12 @@ export const MemoryMatchGame: React.FC = () => {
                   queryClient.invalidateQueries({ queryKey: ['profiles'] });
                   queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
                 })
-                .catch(() => {});
+                .catch(() => {
+                  addLocalStars(stars);
+                });
             }
           }
-        }, 320);
+        }, 300);
       } else {
         setTimeout(() => {
           playWrong();
@@ -178,55 +209,57 @@ export const MemoryMatchGame: React.FC = () => {
           setCombo(0);
           setFlippedIndices([]);
           setIsLocked(false);
-        }, 780);
+        }, 760);
       }
     }
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+    <div className="mx-auto max-w-4xl px-3 sm:px-4 py-4 sm:py-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-black text-slate-800">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800">
             🃏 Lật Thẻ Trí Nhớ
           </h1>
-          <p className="text-base font-bold text-slate-500">
+          <p className="text-sm sm:text-base font-bold text-slate-500">
             Tìm các cặp hình giống nhau với ít lượt lật nhất nhé!
           </p>
         </div>
 
         <ToyButton
-          color="orange"
+          color="pink"
           size="sm"
           onClick={() => initGame(difficulty, theme)}
         >
           <RotateCcw className="h-4 w-4" />
-          Chơi ván mới
+          Ván mới
         </ToyButton>
       </div>
 
-      {/* Controls */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white p-4 shadow-md border-2 border-sky-100">
-        <div className="flex flex-wrap gap-2">
+      {/* Responsive Controls */}
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-3xl bg-white p-3 sm:p-4 shadow-md border-2 border-pink-100">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar">
           {(Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => (
             <ToyButton
               key={d}
               size="sm"
-              color={difficulty === d ? 'blue' : 'white'}
+              color={difficulty === d ? 'pink' : 'white'}
               onClick={() => setDifficulty(d)}
+              className="shrink-0"
             >
               {DIFFICULTIES[d].label}
             </ToyButton>
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar">
           {(Object.keys(THEMES) as ThemeKey[]).map((t) => (
             <ToyButton
               key={t}
               size="sm"
-              color={theme === t ? 'green' : 'white'}
+              color={theme === t ? 'purple' : 'white'}
               onClick={() => setTheme(t)}
+              className="shrink-0"
             >
               <span>{THEMES[t].icon}</span>
               {THEMES[t].label}
@@ -236,25 +269,31 @@ export const MemoryMatchGame: React.FC = () => {
       </div>
 
       {/* Stats bar */}
-      <div className="mb-5 grid grid-cols-3 gap-3">
-        <div className="rounded-2xl bg-white p-3 text-center shadow-xs border-2 border-sky-100">
-          <div className="text-xs font-extrabold uppercase text-slate-400">
+      <div className="mb-4 grid grid-cols-3 gap-2.5 sm:gap-3">
+        <div className="rounded-2xl bg-white p-2.5 sm:p-3 text-center shadow-xs border-2 border-pink-100">
+          <div className="text-[11px] sm:text-xs font-extrabold uppercase text-slate-400">
             Lượt lật
           </div>
-          <div className="text-2xl font-black text-sky-600">{moves}</div>
+          <div className="text-xl sm:text-2xl font-black text-pink-600">
+            {moves}
+          </div>
         </div>
-        <div className="rounded-2xl bg-white p-3 text-center shadow-xs border-2 border-amber-100">
-          <div className="text-xs font-extrabold uppercase text-slate-400">
+        <div className="rounded-2xl bg-white p-2.5 sm:p-3 text-center shadow-xs border-2 border-amber-100">
+          <div className="text-[11px] sm:text-xs font-extrabold uppercase text-slate-400">
             Điểm số
           </div>
-          <div className="text-2xl font-black text-amber-600">{score}</div>
-        </div>
-        <div className="rounded-2xl bg-white p-3 text-center shadow-xs border-2 border-orange-100">
-          <div className="text-xs font-extrabold uppercase text-slate-400">
-            Chuỗi Combo
+          <div className="text-xl sm:text-2xl font-black text-amber-600">
+            {score}
           </div>
-          <div className="flex items-center justify-center gap-1 text-2xl font-black text-orange-500">
-            {combo >= 2 && <Flame className="h-6 w-6 fill-orange-400" />}
+        </div>
+        <div className="rounded-2xl bg-white p-2.5 sm:p-3 text-center shadow-xs border-2 border-orange-100">
+          <div className="text-[11px] sm:text-xs font-extrabold uppercase text-slate-400">
+            Combo
+          </div>
+          <div className="flex items-center justify-center gap-1 text-xl sm:text-2xl font-black text-orange-500">
+            {combo >= 2 && (
+              <Flame className="h-5 w-5 sm:h-6 sm:w-6 fill-orange-400" />
+            )}
             x{combo}
           </div>
         </div>
@@ -263,7 +302,7 @@ export const MemoryMatchGame: React.FC = () => {
       {/* Board */}
       <div
         className={[
-          'grid gap-3 sm:gap-4 mx-auto max-w-2xl',
+          'grid gap-2 sm:gap-3.5 mx-auto max-w-xl sm:max-w-2xl',
           DIFFICULTIES[difficulty].colsClass,
         ].join(' ')}
       >
@@ -272,7 +311,7 @@ export const MemoryMatchGame: React.FC = () => {
           return (
             <div
               key={card.uid}
-              onClick={() => handleCardClick(idx)}
+              onPointerDown={() => handleCardClick(idx)}
               className="perspective-1000 aspect-square cursor-pointer select-none"
             >
               <motion.div
@@ -281,20 +320,20 @@ export const MemoryMatchGame: React.FC = () => {
                 className="relative h-full w-full preserve-3d"
               >
                 {/* Card Back */}
-                <div className="backface-hidden absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-500 border-b-[5px] border-indigo-700 shadow-md">
-                  <Sparkles className="h-8 w-8 text-white/80" />
+                <div className="backface-hidden absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-pink-400 via-rose-400 to-violet-500 border-b-4 sm:border-b-[5px] border-violet-700 shadow-md">
+                  <Sparkles className="h-6 w-6 sm:h-8 sm:w-8 text-white/85" />
                 </div>
 
                 {/* Card Front */}
                 <div
                   className={[
-                    'backface-hidden rotate-y-180 absolute inset-0 flex items-center justify-center rounded-2xl border-4 shadow-md transition-all',
+                    'backface-hidden rotate-y-180 absolute inset-0 flex items-center justify-center rounded-2xl border-3 sm:border-4 shadow-md transition-all',
                     card.isMatched
-                      ? 'bg-emerald-50 border-emerald-400 shadow-emerald-200/80 ring-4 ring-emerald-200/60'
-                      : 'bg-white border-amber-300',
+                      ? 'bg-emerald-50 border-emerald-400 shadow-emerald-200/80 ring-2 sm:ring-4 ring-emerald-200/60'
+                      : 'bg-white border-pink-300',
                   ].join(' ')}
                 >
-                  <span className="text-4xl sm:text-5xl">{card.emoji}</span>
+                  <span className="text-3xl sm:text-5xl">{card.emoji}</span>
                 </div>
               </motion.div>
             </div>
@@ -304,8 +343,8 @@ export const MemoryMatchGame: React.FC = () => {
 
       <VictoryModal
         isOpen={victoryInfo.open}
-        title="Trí Nhớ Siêu Đỉnh!"
-        subtitle={`Bé hoàn thành chỉ trong ${moves} lượt lật!`}
+        title="Trí Nhớ Pha Lê Siêu Đỉnh!"
+        subtitle={`Bé Xoài hoàn thành chỉ trong ${moves} lượt lật!`}
         emoji="🧠"
         score={victoryInfo.score}
         starsEarned={victoryInfo.stars}

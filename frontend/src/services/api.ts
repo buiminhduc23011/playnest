@@ -7,7 +7,13 @@ import type {
   WheelSegment,
 } from '../types';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const defaultHost =
+  typeof window !== 'undefined' && window.location.hostname
+    ? window.location.hostname
+    : 'localhost';
+
+const API_BASE =
+  import.meta.env.VITE_API_URL || `http://${defaultHost}:5000/api`;
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -69,6 +75,12 @@ export const api = {
 
   spendStars: (id: string, amount: number, reason: string) =>
     request<KidProfile>(`/profiles/${id}/spend-stars`, {
+      method: 'POST',
+      body: JSON.stringify({ amount, reason }),
+    }),
+
+  earnStars: (id: string, amount: number, reason: string) =>
+    request<KidProfile>(`/profiles/${id}/earn-stars`, {
       method: 'POST',
       body: JSON.stringify({ amount, reason }),
     }),

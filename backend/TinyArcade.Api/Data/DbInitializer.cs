@@ -14,31 +14,60 @@ public static class DbInitializer
     {
         context.Database.EnsureCreated();
 
+        var xoaiStarterAvatars = new[] { "🥭", "🧚‍♀️", "🐰", "🦄", "🐱", "🎀" };
+        var defaultUnlocked = JsonSerializer.Serialize(xoaiStarterAvatars);
+        var primaryId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        var legacyBoyId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
         if (!context.KidProfiles.Any())
         {
-            var defaultUnlocked = JsonSerializer.Serialize(new[] { "🐰", "🦊", "🐻", "🐱" });
-            context.KidProfiles.AddRange(
+            context.KidProfiles.Add(
                 new KidProfile
                 {
-                    Id = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-                    DisplayName = "Bé Bông",
-                    AvatarEmoji = "🐰",
+                    Id = primaryId,
+                    DisplayName = "Bé Xoài",
+                    AvatarEmoji = "🥭",
                     AgeGroup = 1,
-                    TotalStars = 50,
-                    UnlockedAvatarsJson = defaultUnlocked,
-                    CreatedAt = DateTime.UtcNow
-                },
-                new KidProfile
-                {
-                    Id = Guid.Parse("22222222-2222-2222-2222-222222222222"),
-                    DisplayName = "Bé Bin",
-                    AvatarEmoji = "🦊",
-                    AgeGroup = 2,
-                    TotalStars = 50,
+                    TotalStars = 80,
                     UnlockedAvatarsJson = defaultUnlocked,
                     CreatedAt = DateTime.UtcNow
                 }
             );
+        }
+        else
+        {
+            // Migrate legacy default seed ("Bé Bông" / "Bé Bin") to "Bé Xoài"
+            var primary = context.KidProfiles.FirstOrDefault(p => p.Id == primaryId);
+            if (primary is not null && primary.DisplayName == "Bé Bông")
+            {
+                primary.DisplayName = "Bé Xoài";
+                primary.AvatarEmoji = "🥭";
+                primary.TotalStars = Math.Max(primary.TotalStars, 80);
+
+                List<string> existingUnlocked;
+                try
+                {
+                    existingUnlocked = JsonSerializer.Deserialize<List<string>>(primary.UnlockedAvatarsJson) ?? new();
+                }
+                catch
+                {
+                    existingUnlocked = new();
+                }
+
+                foreach (var em in xoaiStarterAvatars)
+                {
+                    if (!existingUnlocked.Contains(em))
+                        existingUnlocked.Add(em);
+                }
+
+                primary.UnlockedAvatarsJson = JsonSerializer.Serialize(existingUnlocked);
+            }
+
+            var legacyBoy = context.KidProfiles.FirstOrDefault(p => p.Id == legacyBoyId && p.DisplayName == "Bé Bin");
+            if (legacyBoy is not null)
+            {
+                context.KidProfiles.Remove(legacyBoy);
+            }
         }
 
         if (!context.WheelConfigs.Any())
@@ -156,6 +185,22 @@ public static class DbInitializer
             };
 
             context.QuizQuestions.AddRange(questions);
+        }
+
+        if (!context.QuizQuestions.Any(q => q.Category == "Cổ tích & Trái cây"))
+        {
+            var extraQuestions = new List<QuizQuestion>
+            {
+                MakeQ(1, "Cổ tích & Trái cây", "Quả gì chín vàng ươm, thơm lừng ngọt lịm và trùng tên với Bé Xoài đáng yêu?", "🥭", new[] { "Quả xoài", "Quả ổi", "Quả chanh", "Quả mận" }, 0),
+                MakeQ(1, "Cổ tích & Trái cây", "Nàng công chúa nào đánh rơi chiếc giày thủy tinh trong đêm dạ hội?", "👠", new[] { "Nàng Bạch Tuyết", "Cô bé Lọ Lem", "Nàng Tiên Cá", "Công chúa Tóc Mây" }, 1),
+                MakeQ(1, "Cổ tích & Trái cây", "Nàng Bạch Tuyết sống cùng bao nhiêu chú lùn tốt bụng trong rừng?", "🍎", new[] { "3 chú lùn", "5 chú lùn", "7 chú lùn", "9 chú lùn" }, 2),
+                MakeQ(1, "Cổ tích & Trái cây", "Loại quả nào màu đỏ xinh xắn, bên ngoài có nhiều chấm nhỏ và rất hợp làm bánh kem?", "🍓", new[] { "Dâu tây", "Quả chuối", "Quả dừa", "Quả bưởi" }, 0),
+                MakeQ(2, "Cổ tích & Trái cây", "Trong truyện cổ tích Việt Nam, cô Tấm hiền lành bước ra thơm ngát từ quả gì?", "🟡", new[] { "Quả thị", "Quả bưởi", "Quả cam", "Quả khế" }, 0),
+                MakeQ(2, "Cổ tích & Trái cây", "Quả xoài chín chứa rất nhiều loại vitamin nào giúp mắt sáng và da khỏe đẹp?", "🥭", new[] { "Vitamin A và C", "Chỉ có muối", "Sắt kim loại", "Đá vôi" }, 0),
+                MakeQ(2, "Cổ tích & Trái cây", "Nàng công chúa nào có mái tóc vàng dài diệu kỳ phát sáng khi hát?", "👸", new[] { "Elsa", "Rapunzel (Công chúa Tóc Mây)", "Mulan", "Moana" }, 1),
+                MakeQ(2, "Cổ tích & Trái cây", "Một bản nhạc cơ bản có bao nhiêu nốt nhạc chính (Đồ, Rê, Mi...)?", "🎵", new[] { "4 nốt", "5 nốt", "7 nốt", "12 nốt" }, 2)
+            };
+            context.QuizQuestions.AddRange(extraQuestions);
         }
 
         context.SaveChanges();

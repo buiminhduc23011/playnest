@@ -31,8 +31,8 @@ public class ProfilesController : ControllerBase
         if (string.IsNullOrWhiteSpace(req.DisplayName))
             return BadRequest(new { message = "Tên bé không được để trống." });
 
-        var avatar = string.IsNullOrWhiteSpace(req.AvatarEmoji) ? "🐰" : req.AvatarEmoji.Trim();
-        var defaultUnlocked = new List<string> { "🐰", "🦊", "🐻", "🐱" };
+        var avatar = string.IsNullOrWhiteSpace(req.AvatarEmoji) ? "🥭" : req.AvatarEmoji.Trim();
+        var defaultUnlocked = new List<string> { "🥭", "🧚‍♀️", "🐰", "🦄", "🐱", "🎀" };
         if (!defaultUnlocked.Contains(avatar))
             defaultUnlocked.Add(avatar);
 
@@ -42,7 +42,7 @@ public class ProfilesController : ControllerBase
             DisplayName = req.DisplayName.Trim(),
             AvatarEmoji = avatar,
             AgeGroup = req.AgeGroup == 2 ? 2 : 1,
-            TotalStars = 50,
+            TotalStars = 80,
             UnlockedAvatarsJson = JsonSerializer.Serialize(defaultUnlocked),
             CreatedAt = DateTime.UtcNow
         };
@@ -110,6 +110,22 @@ public class ProfilesController : ControllerBase
             return BadRequest(new { message = "Bé không đủ Sao!" });
 
         profile.TotalStars -= req.Amount;
+        await _db.SaveChangesAsync();
+
+        return Ok(ToDto(profile));
+    }
+
+    [HttpPost("{id:guid}/earn-stars")]
+    public async Task<ActionResult<KidProfileDto>> EarnStars(Guid id, [FromBody] EarnStarsRequest req)
+    {
+        var profile = await _db.KidProfiles.FindAsync(id);
+        if (profile is null)
+            return NotFound(new { message = "Không tìm thấy hồ sơ bé." });
+
+        if (req.Amount <= 0 || req.Amount > 200)
+            return BadRequest(new { message = "Số sao thưởng không hợp lệ." });
+
+        profile.TotalStars += req.Amount;
         await _db.SaveChangesAsync();
 
         return Ok(ToDto(profile));

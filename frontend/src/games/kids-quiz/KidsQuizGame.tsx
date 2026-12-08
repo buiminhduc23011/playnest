@@ -1,32 +1,128 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { HelpCircle, Sparkles, Star } from 'lucide-react';
+import { HelpCircle, Sparkles, Star, Volume2 } from 'lucide-react';
 import { api } from '../../services/api';
+import type { QuizQuestion } from '../../types';
 import { useKidStore } from '../../store/useKidStore';
 import { useSoundEffects } from '../../hooks/useSoundEffects';
 import { ToyButton } from '../../components/ui/ToyButton';
 import { VictoryModal } from '../../components/ui/VictoryModal';
 
-const OPTION_COLORS = ['blue', 'orange', 'green', 'purple'] as const;
+const OPTION_COLORS = ['pink', 'orange', 'blue', 'purple'] as const;
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 
+const OFFLINE_QUIZ_QUESTIONS: QuizQuestion[] = [
+  {
+    id: 901,
+    ageGroup: 1,
+    category: 'Cổ tích & Trái cây',
+    questionText:
+      'Quả gì chín vàng ươm, thơm lừng ngọt lịm và trùng tên với Bé Xoài đáng yêu?',
+    mediaEmoji: '🥭',
+    options: ['Quả xoài', 'Quả ổi', 'Quả chanh', 'Quả mận'],
+    correctIndex: 0,
+  },
+  {
+    id: 902,
+    ageGroup: 1,
+    category: 'Cổ tích & Trái cây',
+    questionText:
+      'Nàng công chúa nào đánh rơi chiếc giày thủy tinh trong đêm dạ hội?',
+    mediaEmoji: '👠',
+    options: [
+      'Nàng Bạch Tuyết',
+      'Cô bé Lọ Lem',
+      'Nàng Tiên Cá',
+      'Công chúa Tóc Mây',
+    ],
+    correctIndex: 1,
+  },
+  {
+    id: 903,
+    ageGroup: 1,
+    category: 'Động vật',
+    questionText: 'Chú gấu trúc đáng yêu thích ăn nhất món gì?',
+    mediaEmoji: '🐼',
+    options: ['Cà rốt', 'Lá tre, trúc', 'Cá rán', 'Kem dâu'],
+    correctIndex: 1,
+  },
+  {
+    id: 904,
+    ageGroup: 1,
+    category: 'Khoa học vui',
+    questionText: 'Cầu vồng sau cơn mưa có bao nhiêu màu sắc chính?',
+    mediaEmoji: '🌈',
+    options: ['3 màu', '5 màu', '7 màu', '10 màu'],
+    correctIndex: 2,
+  },
+  {
+    id: 905,
+    ageGroup: 1,
+    category: 'Cổ tích & Trái cây',
+    questionText:
+      'Nàng Bạch Tuyết sống cùng bao nhiêu chú lùn tốt bụng trong rừng?',
+    mediaEmoji: '🍎',
+    options: ['3 chú lùn', '5 chú lùn', '7 chú lùn', '9 chú lùn'],
+    correctIndex: 2,
+  },
+  {
+    id: 906,
+    ageGroup: 1,
+    category: 'Vũ trụ',
+    questionText: 'Vào đêm rằm Trung thu, Mặt Trăng có hình dạng gì?',
+    mediaEmoji: '🌕',
+    options: ['Hình vuông', 'Hình tam giác', 'Hình tròn', 'Hình ngôi sao'],
+    correctIndex: 2,
+  },
+  {
+    id: 907,
+    ageGroup: 1,
+    category: 'Đố vui dân gian',
+    questionText:
+      'Con gì hai mắt tròn xoe, thích bắt chuột và kêu "Meo meo"?',
+    mediaEmoji: '🐱',
+    options: ['Con chó', 'Con mèo', 'Con chuột', 'Con thỏ'],
+    correctIndex: 1,
+  },
+  {
+    id: 908,
+    ageGroup: 1,
+    category: 'Khoa học vui',
+    questionText:
+      'Khi trộn màu Đỏ và màu Vàng với nhau, Bé Xoài được màu gì?',
+    mediaEmoji: '🎨',
+    options: ['Màu xanh lá', 'Màu cam', 'Màu tím', 'Màu đen'],
+    correctIndex: 1,
+  },
+];
+
 export const KidsQuizGame: React.FC = () => {
-  const { activeProfile, updateStars, setRoute } = useKidStore();
-  const { playCorrect, playWrong, playClick } = useSoundEffects();
+  const {
+    activeProfile,
+    updateStars,
+    addLocalStars,
+    recordGamePlay,
+    setRoute,
+  } = useKidStore();
+  const { playCorrect, playWrong, playClick, speakVietnamese } =
+    useSoundEffects();
   const queryClient = useQueryClient();
 
   const ageGroup = activeProfile?.ageGroup ?? 1;
   const [roundSeed, setRoundSeed] = useState(0);
 
-  const {
-    data: questions = [],
-    isLoading,
-    isError,
-  } = useQuery({
+  const { data: apiQuestions = [], isLoading } = useQuery({
     queryKey: ['quiz-questions', ageGroup, roundSeed],
     queryFn: () => api.getQuizQuestions(ageGroup, 10),
+    retry: 1,
   });
+
+  const questions = useMemo(() => {
+    if (apiQuestions.length > 0) return apiQuestions;
+    return [...OFFLINE_QUIZ_QUESTIONS].sort(() => Math.random() - 0.5);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiQuestions, roundSeed]);
 
   const [currentIdx, setCurrentIdx] = useState(0);
   const [score, setScore] = useState(0);
@@ -56,6 +152,14 @@ export const KidsQuizGame: React.FC = () => {
     setRoundSeed((s) => s + 1);
   };
 
+  const handleReadAloud = () => {
+    if (!currentQuestion) return;
+    const optsSpeech = currentQuestion.options
+      .map((o, i) => `Đáp án ${OPTION_LABELS[i]}: ${o}`)
+      .join('. ');
+    speakVietnamese(`${currentQuestion.questionText}. ${optsSpeech}`);
+  };
+
   const handleUse5050 = async () => {
     if (
       !currentQuestion ||
@@ -77,7 +181,9 @@ export const KidsQuizGame: React.FC = () => {
       );
       updateStars(updatedProfile.totalStars);
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
-
+    } catch {
+      addLocalStars(-10);
+    } finally {
       const wrongIndices = currentQuestion.options
         .map((_, idx) => idx)
         .filter((idx) => idx !== currentQuestion.correctIndex)
@@ -86,9 +192,6 @@ export const KidsQuizGame: React.FC = () => {
 
       playClick();
       setHiddenOptions(wrongIndices);
-    } catch {
-      playWrong();
-    } finally {
       setUsingLifeline(false);
     }
   };
@@ -122,6 +225,7 @@ export const KidsQuizGame: React.FC = () => {
           stars: starsEarned,
           correct: nextCorrect,
         });
+        recordGamePlay('KidsQuiz');
 
         if (activeProfile) {
           api
@@ -137,7 +241,9 @@ export const KidsQuizGame: React.FC = () => {
               queryClient.invalidateQueries({ queryKey: ['profiles'] });
               queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
             })
-            .catch(() => {});
+            .catch(() => {
+              addLocalStars(starsEarned);
+            });
         }
       } else {
         setCurrentIdx((i) => i + 1);
@@ -147,26 +253,15 @@ export const KidsQuizGame: React.FC = () => {
     }, 950);
   };
 
-  if (isLoading) {
+  if (isLoading && apiQuestions.length === 0) {
     return (
-      <div className="py-20 text-center text-xl font-black text-sky-600">
-        💡 Đang chuẩn bị 10 câu đố vui cho bé...
+      <div className="py-20 text-center text-xl font-black text-pink-600">
+        💡 Đang chuẩn bị câu đố vui cho Bé Xoài...
       </div>
     );
   }
 
-  if (isError || !currentQuestion) {
-    return (
-      <div className="py-20 text-center">
-        <p className="text-xl font-black text-rose-500">
-          Không tải được câu hỏi, bé thử lại nhé!
-        </p>
-        <ToyButton className="mt-4" onClick={resetGame}>
-          Thử lại
-        </ToyButton>
-      </div>
-    );
-  }
+  if (!currentQuestion) return null;
 
   const canUse5050 =
     selectedIdx === null &&
@@ -174,44 +269,56 @@ export const KidsQuizGame: React.FC = () => {
     (activeProfile?.totalStars ?? 0) >= 10;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+    <div className="mx-auto max-w-3xl px-3 sm:px-4 py-4 sm:py-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-black text-slate-800">
-            💡 Đố Vui Emoji
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800">
+            💡 Đố Vui Cổ Tích & Emoji
           </h1>
-          <p className="text-base font-bold text-slate-500">
-            Gói câu hỏi dành riêng cho bé {ageGroup === 1 ? '6–7 tuổi' : '8–10 tuổi'}!
+          <p className="text-sm sm:text-base font-bold text-slate-500">
+            Gói câu đố dành cho Bé Xoài ({ageGroup === 1 ? '6–7 tuổi' : '8–10 tuổi'})!
           </p>
         </div>
 
-        <ToyButton
-          size="sm"
-          color={canUse5050 ? 'yellow' : 'slate'}
-          disabled={!canUse5050 || usingLifeline}
-          onClick={handleUse5050}
-          title="Ẩn 2 đáp án sai (tốn 10 Sao)"
-        >
-          <HelpCircle className="h-4 w-4" />
-          Trợ giúp 50/50 (-10
-          <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-600 inline" />)
-        </ToyButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <ToyButton
+            size="sm"
+            color="white"
+            onClick={handleReadAloud}
+            title="Đọc to câu hỏi bằng tiếng Việt"
+          >
+            <Volume2 className="h-4 w-4 text-pink-500" />
+            Đọc câu hỏi
+          </ToyButton>
+
+          <ToyButton
+            size="sm"
+            color={canUse5050 ? 'yellow' : 'slate'}
+            disabled={!canUse5050 || usingLifeline}
+            onClick={handleUse5050}
+            title="Ẩn 2 đáp án sai (tốn 10 Sao)"
+          >
+            <HelpCircle className="h-4 w-4" />
+            50/50 (-10
+            <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-600 inline" />)
+          </ToyButton>
+        </div>
       </div>
 
       {/* Progress & Score */}
-      <div className="mb-5 flex items-center justify-between gap-4">
-        <div className="rounded-2xl bg-white px-4 py-2 font-black text-sky-600 shadow-xs border-2 border-sky-100">
-          Câu {currentIdx + 1} / {questions.length}
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="rounded-2xl bg-white px-3.5 py-1.5 text-sm sm:text-base font-black text-pink-600 shadow-xs border-2 border-pink-100 shrink-0">
+          Câu {currentIdx + 1}/{questions.length}
         </div>
-        <div className="flex-1 h-3.5 rounded-full bg-white border border-sky-100 overflow-hidden">
+        <div className="flex-1 h-3 sm:h-3.5 rounded-full bg-white border border-pink-100 overflow-hidden">
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-sky-400 to-violet-500"
+            className="h-full rounded-full bg-gradient-to-r from-pink-400 to-violet-500"
             animate={{
               width: `${((currentIdx + 1) / questions.length) * 100}%`,
             }}
           />
         </div>
-        <div className="rounded-2xl bg-amber-100 px-4 py-2 font-black text-amber-700 border-2 border-amber-200">
+        <div className="rounded-2xl bg-amber-100 px-3.5 py-1.5 text-sm sm:text-base font-black text-amber-700 border-2 border-amber-200 shrink-0">
           {score} điểm
         </div>
       </div>
@@ -219,46 +326,51 @@ export const KidsQuizGame: React.FC = () => {
       {/* Question Card */}
       <motion.div
         key={currentQuestion.id}
-        initial={{ y: 16, opacity: 0 }}
+        initial={{ y: 14, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        className="rounded-3xl bg-white p-6 sm:p-8 shadow-xl border-4 border-pink-200"
+        className="rounded-3xl bg-white p-4 sm:p-8 shadow-xl border-4 border-pink-200"
       >
         <div className="flex flex-col items-center text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-pink-100 px-4 py-1 text-xs font-black uppercase tracking-wider text-pink-600">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-pink-100 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-pink-600">
             <Sparkles className="h-3.5 w-3.5" />
             {currentQuestion.category}
           </span>
 
           <motion.div
-            animate={{ scale: [1, 1.12, 1] }}
+            animate={{ scale: [1, 1.1, 1] }}
             transition={{ repeat: Infinity, duration: 2.5 }}
-            className="my-5 text-7xl sm:text-8xl drop-shadow-sm"
+            className="my-3.5 sm:my-5 text-6xl sm:text-8xl drop-shadow-sm"
           >
             {currentQuestion.mediaEmoji}
           </motion.div>
 
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-800 leading-snug">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-800 leading-snug">
             {currentQuestion.questionText}
           </h2>
         </div>
 
         {/* Options */}
-        <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="mt-5 sm:mt-7 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           {currentQuestion.options.map((opt, idx) => {
             const isHidden = hiddenOptions.includes(idx);
             if (isHidden) {
               return (
                 <div
                   key={idx}
-                  className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 py-4 text-center text-sm font-bold text-slate-300 select-none"
+                  className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 py-3.5 text-center text-sm font-bold text-slate-300 select-none"
                 >
                   Đã loại bỏ (50/50)
                 </div>
               );
             }
 
-            let btnColor: 'blue' | 'orange' | 'green' | 'purple' | 'red' =
-              OPTION_COLORS[idx];
+            let btnColor:
+              | 'pink'
+              | 'orange'
+              | 'blue'
+              | 'purple'
+              | 'green'
+              | 'red' = OPTION_COLORS[idx];
             if (selectedIdx !== null) {
               if (idx === currentQuestion.correctIndex) {
                 btnColor = 'green';
@@ -275,12 +387,14 @@ export const KidsQuizGame: React.FC = () => {
                 disabled={selectedIdx !== null}
                 onClick={() => handleAnswer(idx)}
                 silent
-                className="justify-start text-left py-4"
+                className="justify-start text-left !py-3.5 sm:!py-4 !px-4 sm:!px-6"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/25 text-base font-black">
+                <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl bg-white/25 text-sm sm:text-base font-black">
                   {OPTION_LABELS[idx]}
                 </span>
-                <span className="text-lg leading-tight">{opt}</span>
+                <span className="text-base sm:text-lg leading-tight">
+                  {opt}
+                </span>
               </ToyButton>
             );
           })}
@@ -289,8 +403,8 @@ export const KidsQuizGame: React.FC = () => {
 
       <VictoryModal
         isOpen={victory.open}
-        title="Nhà Thông Thái Nhí!"
-        subtitle={`Bé trả lời đúng ${victory.correct}/${questions.length} câu hỏi!`}
+        title="Công Chúa Thông Thái!"
+        subtitle={`Bé Xoài trả lời đúng ${victory.correct}/${questions.length} câu hỏi!`}
         emoji="🎓"
         score={victory.score}
         starsEarned={victory.stars}

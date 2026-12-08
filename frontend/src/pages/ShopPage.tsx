@@ -16,23 +16,32 @@ interface AvatarItem {
 }
 
 const SHOP_AVATARS: AvatarItem[] = [
-  { emoji: '🐰', name: 'Thỏ Trắng', cost: 0, rarity: 'Cơ bản' },
-  { emoji: '🦊', name: 'Cáo Tinh Nghịch', cost: 0, rarity: 'Cơ bản' },
-  { emoji: '🐻', name: 'Gấu Nâu', cost: 0, rarity: 'Cơ bản' },
-  { emoji: '🐱', name: 'Mèo Con', cost: 0, rarity: 'Cơ bản' },
-  { emoji: '🐼', name: 'Gấu Trúc', cost: 20, rarity: 'Dễ thương' },
-  { emoji: '🦁', name: 'Sư Tử Nhỏ', cost: 25, rarity: 'Dũng cảm' },
-  { emoji: '🦄', name: 'Kỳ Lân Phép Thuật', cost: 30, rarity: 'Hiếm' },
-  { emoji: '🦖', name: 'Khủng Long T-Rex', cost: 35, rarity: 'Hiếm' },
-  { emoji: '🚀', name: 'Phi Hành Gia', cost: 40, rarity: 'Siêu Ngầu' },
-  { emoji: '🤖', name: 'Robot Thông Minh', cost: 45, rarity: 'Siêu Ngầu' },
-  { emoji: '🐉', name: 'Rồng Lửa Nhí', cost: 60, rarity: 'Huyền Thoại' },
-  { emoji: '👑', name: 'Vương Miện Vàng', cost: 80, rarity: 'Huyền Thoại' },
+  { emoji: '🥭', name: 'Bé Xoài Ngọt Ngào', cost: 0, rarity: 'Đặc biệt' },
+  { emoji: '🧚‍♀️', name: 'Tiên Nữ Xoài Hồng', cost: 0, rarity: 'Cơ bản' },
+  { emoji: '🐰', name: 'Thỏ Bông Trắng', cost: 0, rarity: 'Cơ bản' },
+  { emoji: '🦄', name: 'Kỳ Lân Cầu Vồng', cost: 0, rarity: 'Cơ bản' },
+  { emoji: '🐱', name: 'Mèo Con Xinh Xắn', cost: 0, rarity: 'Cơ bản' },
+  { emoji: '🎀', name: 'Nơ Hồng Đáng Yêu', cost: 0, rarity: 'Cơ bản' },
+  { emoji: '🐼', name: 'Gấu Trúc Kẹo Bông', cost: 20, rarity: 'Dễ thương' },
+  { emoji: '🦋', name: 'Bướm Pha Lê', cost: 25, rarity: 'Lấp lánh' },
+  { emoji: '🌸', name: 'Hoa Anh Đào', cost: 25, rarity: 'Dễ thương' },
+  { emoji: '🩰', name: 'Vũ Công Ba Lê', cost: 30, rarity: 'Hiếm' },
+  { emoji: '🧜‍♀️', name: 'Nàng Tiên Cá', cost: 40, rarity: 'Cổ tích' },
+  { emoji: '👸', name: 'Công Chúa Vương Quốc', cost: 50, rarity: 'Hoàng Gia' },
+  { emoji: '🧸', name: 'Gấu Teddy Ôm Tim', cost: 35, rarity: 'Hiếm' },
+  { emoji: '🍭', name: 'Kẹo Mút Cầu Vồng', cost: 30, rarity: 'Ngọt ngào' },
+  { emoji: '🦢', name: 'Thiên Nga Trắng', cost: 55, rarity: 'Hoàng Gia' },
+  { emoji: '👑', name: 'Vương Miện Pha Lê', cost: 75, rarity: 'Huyền Thoại' },
 ];
 
 export const ShopPage: React.FC = () => {
-  const { activeProfile, setActiveProfile } = useKidStore();
-  const { playWin, playCorrect, playWrong } = useSoundEffects();
+  const {
+    activeProfile,
+    setActiveProfile,
+    unlockLocalAvatar,
+    equipLocalAvatar,
+  } = useKidStore();
+  const { playWin, playCorrect } = useSoundEffects();
   const queryClient = useQueryClient();
   const [message, setMessage] = useState<string>('');
 
@@ -41,14 +50,19 @@ export const ShopPage: React.FC = () => {
       api.unlockAvatar(activeProfile!.id, emoji, cost),
     onSuccess: (updated) => {
       playWin();
-      confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
+      confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
       setActiveProfile(updated);
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
-      setMessage(`🎉 Tuyệt vời! Bé đã mở khóa và trang bị ${updated.avatarEmoji}!`);
+      setMessage(
+        `🎉 Tuyệt vời! Bé Xoài đã mở khóa và diện ngay ${updated.avatarEmoji}!`
+      );
     },
-    onError: (err: Error) => {
-      playWrong();
-      setMessage(err.message);
+    onError: (_, vars) => {
+      // Offline fallback so Bé Xoài can still enjoy the shop without Backend
+      unlockLocalAvatar(vars.emoji, vars.cost);
+      playWin();
+      confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
+      setMessage(`🎉 Bé Xoài đã mở khóa và diện ngay ${vars.emoji}!`);
     },
   });
 
@@ -58,27 +72,32 @@ export const ShopPage: React.FC = () => {
       playCorrect();
       setActiveProfile(updated);
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
-      setMessage(`✨ Đã đổi ảnh đại diện sang ${updated.avatarEmoji}!`);
+      setMessage(`✨ Bé Xoài đã đổi biểu tượng sang ${updated.avatarEmoji}!`);
+    },
+    onError: (_, emoji) => {
+      equipLocalAvatar(emoji);
+      playCorrect();
+      setMessage(`✨ Bé Xoài đã đổi biểu tượng sang ${emoji}!`);
     },
   });
 
   if (!activeProfile) return null;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-5xl px-3 sm:px-4 py-4 sm:py-6">
+      <div className="mb-5 sm:mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-3xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-violet-500 p-5 sm:p-6 text-white shadow-lg border-b-[5px] border-fuchsia-700">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-black text-slate-800">
-            🛍️ Cửa Hàng Avatar Hiếm
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black">
+            👗 Tủ Đồ Phép Thuật Của {activeProfile.displayName}
           </h1>
-          <p className="text-base font-bold text-slate-500">
-            Dùng Sao bé tích lũy được để mở khóa thật nhiều hình đại diện siêu ngầu!
+          <p className="mt-1 text-sm sm:text-base font-bold text-white/90">
+            Dùng Sao vàng tích lũy được để sưu tập trọn bộ biểu tượng công chúa & thú cưng nhé!
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-2xl bg-amber-100 border-3 border-amber-300 px-5 py-2.5 text-xl font-black text-amber-700 shadow-xs">
-          <Star className="h-6 w-6 fill-amber-400 text-amber-500" />
-          Số dư: {activeProfile.totalStars} Sao
+        <div className="self-start sm:self-auto flex items-center gap-2 rounded-2xl bg-amber-300 px-4 sm:px-5 py-2.5 text-lg sm:text-xl font-black text-amber-950 shadow-md border-b-4 border-amber-500 shrink-0">
+          <Star className="h-5 w-5 sm:h-6 sm:w-6 fill-amber-600 text-amber-700" />
+          {activeProfile.totalStars} Sao
         </div>
       </div>
 
@@ -86,15 +105,17 @@ export const ShopPage: React.FC = () => {
         <motion.div
           initial={{ y: -8, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          className="mb-5 rounded-2xl bg-violet-100 border-2 border-violet-300 px-5 py-3 font-extrabold text-violet-800"
+          className="mb-5 rounded-2xl bg-pink-100 border-2 border-pink-300 px-4 py-3 text-sm sm:text-base font-extrabold text-pink-800"
         >
           {message}
         </motion.div>
       )}
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {SHOP_AVATARS.map((item) => {
-          const isUnlocked = activeProfile.unlockedAvatars.includes(item.emoji);
+          const isUnlocked =
+            item.cost === 0 ||
+            activeProfile.unlockedAvatars.includes(item.emoji);
           const isEquipped = activeProfile.avatarEmoji === item.emoji;
           const canAfford = activeProfile.totalStars >= item.cost;
 
@@ -103,37 +124,41 @@ export const ShopPage: React.FC = () => {
               key={item.emoji}
               whileHover={{ y: -4 }}
               className={[
-                'flex flex-col items-center justify-between rounded-3xl bg-white p-5 text-center shadow-md border-4 transition-all',
+                'flex flex-col items-center justify-between rounded-3xl bg-white p-3.5 sm:p-5 text-center shadow-md border-4 transition-all',
                 isEquipped
-                  ? 'border-emerald-400 ring-4 ring-emerald-100'
+                  ? 'border-pink-400 ring-4 ring-pink-100'
                   : isUnlocked
-                    ? 'border-sky-200'
+                    ? 'border-rose-200'
                     : 'border-slate-200',
               ].join(' ')}
             >
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-500">
+              <span className="inline-flex items-center gap-1 rounded-full bg-pink-50 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-extrabold text-pink-600">
                 <Sparkles className="h-3 w-3 text-amber-500" />
                 {item.rarity}
               </span>
 
-              <div className="my-4 text-6xl drop-shadow-xs">{item.emoji}</div>
+              <div className="my-3 sm:my-4 text-5xl sm:text-6xl drop-shadow-xs">
+                {item.emoji}
+              </div>
 
-              <div className="mb-4 font-black text-slate-800">{item.name}</div>
+              <div className="mb-3 sm:mb-4 text-sm sm:text-base font-black text-slate-800 leading-snug">
+                {item.name}
+              </div>
 
               {isEquipped ? (
-                <ToyButton size="sm" color="green" disabled className="w-full">
+                <ToyButton size="sm" color="pink" disabled className="w-full">
                   <Check className="h-4 w-4" />
-                  Đang dùng
+                  Đang diện
                 </ToyButton>
               ) : isUnlocked ? (
                 <ToyButton
                   size="sm"
-                  color="blue"
+                  color="purple"
                   className="w-full"
                   disabled={equipMutation.isPending}
                   onClick={() => equipMutation.mutate(item.emoji)}
                 >
-                  Chọn dùng
+                  Diện ngay
                 </ToyButton>
               ) : (
                 <ToyButton

@@ -29,7 +29,7 @@ function generateProblem(level: MathLevel): MathProblem {
       b = 1 + Math.floor(Math.random() * (20 - a));
       answer = a + b;
     } else {
-      a = 4 + Math.floor(Math.random() * 17); // 4..20
+      a = 4 + Math.floor(Math.random() * 17);
       b = 1 + Math.floor(Math.random() * (a - 1));
       answer = a - b;
     }
@@ -45,19 +45,20 @@ function generateProblem(level: MathLevel): MathProblem {
       b = 5 + Math.floor(Math.random() * (a - 5));
       answer = a - b;
     } else if (op === '×') {
-      a = 2 + Math.floor(Math.random() * 9); // 2..10
+      a = 2 + Math.floor(Math.random() * 9);
       b = 2 + Math.floor(Math.random() * 9);
       answer = a * b;
     } else {
-      b = 2 + Math.floor(Math.random() * 8); // 2..9
-      answer = 2 + Math.floor(Math.random() * 10); // 2..11
+      b = 2 + Math.floor(Math.random() * 8);
+      answer = 2 + Math.floor(Math.random() * 10);
       a = b * answer;
     }
   }
 
   const opts = new Set<number>([answer]);
   while (opts.size < 4) {
-    const offset = (Math.floor(Math.random() * 7) + 1) * (Math.random() < 0.5 ? 1 : -1);
+    const offset =
+      (Math.floor(Math.random() * 7) + 1) * (Math.random() < 0.5 ? 1 : -1);
     const candidate = answer + offset;
     if (candidate >= 0 && candidate !== answer) {
       opts.add(candidate);
@@ -71,11 +72,17 @@ function generateProblem(level: MathLevel): MathProblem {
   };
 }
 
-const OPTION_COLORS = ['blue', 'orange', 'green', 'purple'] as const;
+const OPTION_COLORS = ['pink', 'orange', 'green', 'purple'] as const;
 const TOTAL_TIME = 60;
 
 export const MathDashGame: React.FC = () => {
-  const { activeProfile, updateStars, setRoute } = useKidStore();
+  const {
+    activeProfile,
+    updateStars,
+    addLocalStars,
+    recordGamePlay,
+    setRoute,
+  } = useKidStore();
   const { playCorrect, playWrong, playClick } = useSoundEffects();
   const queryClient = useQueryClient();
 
@@ -113,6 +120,7 @@ export const MathDashGame: React.FC = () => {
       stars,
       correct: totalCorrect,
     });
+    recordGamePlay('MathDash');
 
     if (activeProfile) {
       api
@@ -128,9 +136,17 @@ export const MathDashGame: React.FC = () => {
           queryClient.invalidateQueries({ queryKey: ['profiles'] });
           queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
         })
-        .catch(() => {});
+        .catch(() => {
+          addLocalStars(stars);
+        });
     }
-  }, [activeProfile, queryClient, updateStars]);
+  }, [
+    activeProfile,
+    addLocalStars,
+    queryClient,
+    recordGamePlay,
+    updateStars,
+  ]);
 
   const startGame = (selectedLevel: MathLevel = level) => {
     playClick();
@@ -183,7 +199,7 @@ export const MathDashGame: React.FC = () => {
     setTimeout(() => {
       setFeedback(null);
       setProblem(generateProblem(level));
-    }, 260);
+    }, 240);
   };
 
   const progressPct = (timeLeft / TOTAL_TIME) * 100;
@@ -195,28 +211,27 @@ export const MathDashGame: React.FC = () => {
         : 'bg-rose-500';
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+    <div className="mx-auto max-w-3xl px-3 sm:px-4 py-4 sm:py-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-black text-slate-800">
-            🧮 Toán Học Siêu Tốc
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800">
+            🧮 Toán Học Kẹo Ngọt
           </h1>
-          <p className="text-base font-bold text-slate-500">
-            Tính nhẩm thật nhanh trong 60 giây để đốt cháy chuỗi Streak!
+          <p className="text-sm sm:text-base font-bold text-slate-500">
+            Tính nhẩm thật nhanh trong 60 giây để thắp sáng chuỗi Streak!
           </p>
         </div>
 
-        {/* Level selector */}
         <div className="flex gap-2">
           <ToyButton
             size="sm"
-            color={level === 'grade12' ? 'blue' : 'white'}
+            color={level === 'grade12' ? 'pink' : 'white'}
             onClick={() => {
               setLevel('grade12');
               if (isPlaying) startGame('grade12');
             }}
           >
-            🐣 Lớp 1–2
+            🌸 Lớp 1–2
           </ToyButton>
           <ToyButton
             size="sm"
@@ -226,23 +241,29 @@ export const MathDashGame: React.FC = () => {
               if (isPlaying) startGame('grade35');
             }}
           >
-            🚀 Lớp 3–5
+            ✨ Lớp 3–5
           </ToyButton>
         </div>
       </div>
 
       {/* Main Card */}
-      <div className="rounded-3xl bg-white p-6 sm:p-8 shadow-xl border-4 border-sky-200">
+      <div className="rounded-3xl bg-white p-4 sm:p-8 shadow-xl border-4 border-pink-200">
         {!isPlaying && !victory.open ? (
-          <div className="py-10 text-center">
-            <div className="text-7xl mb-4">🧮⚡</div>
-            <h2 className="text-3xl font-black text-slate-800">
-              Cấp độ: {level === 'grade12' ? 'Lớp 1 – 2 (Cộng Trừ ≤ 20)' : 'Lớp 3 – 5 (+ − × ÷ ≤ 100)'}
+          <div className="py-8 sm:py-10 text-center">
+            <div className="text-6xl sm:text-7xl mb-3">🧮🍭</div>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-800">
+              {level === 'grade12'
+                ? 'Lớp 1 – 2 (Cộng Trừ ≤ 20)'
+                : 'Lớp 3 – 5 (+ − × ÷ ≤ 100)'}
             </h2>
-            <p className="mt-2 mb-6 text-base font-bold text-slate-500">
-              Trả lời đúng 3 câu liên tiếp để kích hoạt ngọn lửa Streak thưởng điểm!
+            <p className="mt-2 mb-6 text-sm sm:text-base font-bold text-slate-500">
+              Trả lời đúng 3 câu liên tiếp để kích hoạt ngọn lửa Streak thưởng thêm điểm!
             </p>
-            <ToyButton size="xl" color="green" onClick={() => startGame(level)}>
+            <ToyButton
+              size="xl"
+              color="pink"
+              onClick={() => startGame(level)}
+            >
               <Play className="h-6 w-6 fill-current" />
               BẮT ĐẦU TÍNH NHẨM!
             </ToyButton>
@@ -250,34 +271,33 @@ export const MathDashGame: React.FC = () => {
         ) : (
           <>
             {/* Top HUD */}
-            <div className="flex items-center justify-between gap-4 mb-3">
-              <div className="flex items-center gap-3">
-                <div className="rounded-2xl bg-amber-100 px-4 py-1.5 font-black text-amber-700">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2">
+                <div className="rounded-2xl bg-amber-100 px-3 sm:px-4 py-1.5 text-sm sm:text-base font-black text-amber-700">
                   Điểm: {score}
                 </div>
-                <div className="rounded-2xl bg-sky-100 px-4 py-1.5 font-black text-sky-700">
+                <div className="rounded-2xl bg-pink-100 px-3 sm:px-4 py-1.5 text-sm sm:text-base font-black text-pink-700">
                   Đúng: {correctCount}
                 </div>
               </div>
 
               {/* Streak Flame */}
               <motion.div
-                animate={
-                  streak >= 3
-                    ? { scale: [1, 1.15, 1] }
-                    : { scale: 1 }
-                }
-                transition={{ repeat: streak >= 3 ? Infinity : 0, duration: 0.7 }}
+                animate={streak >= 3 ? { scale: [1, 1.15, 1] } : { scale: 1 }}
+                transition={{
+                  repeat: streak >= 3 ? Infinity : 0,
+                  duration: 0.7,
+                }}
                 className={[
-                  'flex items-center gap-1.5 rounded-2xl px-4 py-1.5 font-black',
+                  'flex items-center gap-1 rounded-2xl px-3 sm:px-4 py-1.5 text-sm sm:text-base font-black',
                   streak >= 3
-                    ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-md'
+                    ? 'bg-gradient-to-r from-pink-500 to-amber-500 text-white shadow-md'
                     : 'bg-slate-100 text-slate-500',
                 ].join(' ')}
               >
                 <Flame
                   className={[
-                    'h-5 w-5',
+                    'h-4 w-4 sm:h-5 sm:w-5',
                     streak >= 3 ? 'fill-yellow-300 text-yellow-200' : '',
                   ].join(' ')}
                 />
@@ -286,14 +306,14 @@ export const MathDashGame: React.FC = () => {
             </div>
 
             {/* Progress Timer Bar */}
-            <div className="mb-7">
+            <div className="mb-4 sm:mb-6">
               <div className="mb-1 flex justify-between text-xs font-extrabold text-slate-500">
                 <span>Thời gian còn lại</span>
                 <span className={timeLeft <= 15 ? 'text-rose-500' : ''}>
                   {timeLeft} giây
                 </span>
               </div>
-              <div className="h-4 w-full overflow-hidden rounded-full bg-slate-100 border border-slate-200">
+              <div className="h-3.5 sm:h-4 w-full overflow-hidden rounded-full bg-slate-100 border border-slate-200">
                 <motion.div
                   className={`h-full rounded-full transition-colors duration-300 ${barColor}`}
                   animate={{ width: `${progressPct}%` }}
@@ -302,25 +322,25 @@ export const MathDashGame: React.FC = () => {
               </div>
             </div>
 
-            {/* Big Equation */}
+            {/* Responsive Big Equation */}
             <motion.div
               key={problem.expression}
-              initial={{ scale: 0.85, opacity: 0 }}
+              initial={{ scale: 0.88, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               className={[
-                'mb-7 rounded-3xl py-10 text-center text-5xl sm:text-6xl font-black tracking-wide border-4 transition-colors',
+                'mb-4 sm:mb-6 rounded-3xl py-6 sm:py-10 text-center text-4xl sm:text-6xl font-black tracking-wide border-4 transition-colors',
                 feedback === 'correct'
                   ? 'bg-emerald-50 border-emerald-400 text-emerald-700'
                   : feedback === 'wrong'
                     ? 'bg-rose-50 border-rose-400 text-rose-600'
-                    : 'bg-sky-50 border-sky-200 text-slate-800',
+                    : 'bg-pink-50/70 border-pink-200 text-slate-800',
               ].join(' ')}
             >
               {problem.expression}
             </motion.div>
 
-            {/* 4 Big 3D Options */}
-            <div className="grid grid-cols-2 gap-4">
+            {/* 4 Big 3D Touch Options */}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {problem.options.map((opt, i) => (
                 <ToyButton
                   key={`${problem.expression}-${opt}-${i}`}
@@ -328,7 +348,7 @@ export const MathDashGame: React.FC = () => {
                   color={OPTION_COLORS[i]}
                   onClick={() => handleAnswer(opt)}
                   silent
-                  className="py-6 text-3xl"
+                  className="!py-4 sm:!py-6 !text-2xl sm:!text-3xl"
                 >
                   {opt}
                 </ToyButton>
@@ -336,9 +356,9 @@ export const MathDashGame: React.FC = () => {
             </div>
 
             {streak >= 3 && (
-              <div className="mt-4 flex items-center justify-center gap-1.5 text-sm font-black text-orange-500">
+              <div className="mt-3.5 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-black text-pink-600">
                 <Sparkles className="h-4 w-4" />
-                Siêu đỉnh! Bé đang có chuỗi {streak} câu đúng liên tiếp!
+                Siêu đỉnh! Bé Xoài đang có chuỗi {streak} câu đúng liên tiếp!
               </div>
             )}
           </>
@@ -347,8 +367,8 @@ export const MathDashGame: React.FC = () => {
 
       <VictoryModal
         isOpen={victory.open}
-        title="Thần Đồng Toán Học!"
-        subtitle={`Bé đã giải đúng ${victory.correct} phép tính trong 60 giây!`}
+        title="Công Chúa Toán Học!"
+        subtitle={`Bé Xoài đã giải đúng ${victory.correct} phép tính trong 60 giây!`}
         emoji="🧮"
         score={victory.score}
         starsEarned={victory.stars}

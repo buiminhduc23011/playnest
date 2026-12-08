@@ -22,6 +22,8 @@ public record UnlockAvatarRequest(string AvatarEmoji, int Cost);
 
 public record SpendStarsRequest(int Amount, string Reason);
 
+public record EarnStarsRequest(int Amount, string Reason);
+
 public record SubmitGameResultRequest(
     Guid KidProfileId,
     string GameType,

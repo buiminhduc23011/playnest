@@ -59,6 +59,10 @@ export type GameRoute =
   | 'whack-a-mole'
   | 'math-dash'
   | 'kids-quiz'
+  | 'bubble-pop'
+  | 'animal-piano'
+  | 'magic-canvas'
+  | 'badges'
   | 'shop'
   | 'leaderboard';
 
@@ -67,4 +71,7 @@ export type GameTypeKey =
   | 'MemoryMatch'
   | 'WhackAMole'
   | 'MathDash'
-  | 'KidsQuiz';
+  | 'KidsQuiz'
+  | 'BubblePop'
+  | 'AnimalPiano'
+  | 'MagicCanvas';
