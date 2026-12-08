@@ -108,11 +108,11 @@ export const DailyGiftModal: React.FC<DailyGiftModalProps> = ({
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.85, opacity: 0 }}
-            className="relative w-full max-w-md rounded-3xl bg-white p-6 sm:p-8 text-center shadow-2xl border-4 border-pink-300"
+            className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-white p-6 sm:p-8 text-center shadow-2xl border-4 border-pink-300"
           >
             <button
               onClick={onClose}
-              className="absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-pink-50 hover:text-pink-600 cursor-pointer"
+              className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full text-slate-500 hover:bg-pink-50 hover:text-pink-600 cursor-pointer"
               aria-label="Đóng"
             >
               <X className="h-5 w-5" />
@@ -131,24 +131,16 @@ export const DailyGiftModal: React.FC<DailyGiftModalProps> = ({
                   Chạm vào hộp quà {3 - taps} lần nữa để mở bất ngờ nhé!
                 </p>
 
-                <motion.button
+                <button
                   type="button"
                   onClick={handleTapBox}
-                  animate={
-                    taps === 0
-                      ? { rotate: [0, -5, 5, 0], scale: [1, 1.05, 1] }
-                      : taps === 1
-                        ? { rotate: [-10, 10, -10, 10, 0], scale: 1.12 }
-                        : { rotate: [-16, 16, -16, 16, 0], scale: 1.22 }
-                  }
-                  transition={{
-                    repeat: taps === 0 ? Infinity : 0,
-                    duration: taps === 0 ? 1.8 : 0.35,
-                  }}
+                  aria-label={`Mở hộp quà, còn ${3 - taps} lần chạm`}
                   className="my-7 inline-flex h-36 w-36 items-center justify-center rounded-3xl bg-gradient-to-br from-pink-100 via-amber-50 to-rose-100 border-4 border-pink-200 text-8xl shadow-lg cursor-pointer select-none active:scale-95"
                 >
-                  🎁
-                </motion.button>
+                  <motion.img key={taps} src="/play/gift.webp" alt="" className="w-24"
+                    animate={{ rotate: [0, -8, 8, 0], scale: [1, 1.1, 1] }}
+                    transition={{ duration: 0.35 }} />
+                </button>
 
                 <div className="flex justify-center gap-2">
                   {[1, 2, 3].map((step) => (

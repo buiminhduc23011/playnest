@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { HelpCircle, Sparkles, Star, Volume2 } from 'lucide-react';
+import { cancelSpeech } from '../../services/audio';
 import { api } from '../../services/api';
 import type { QuizQuestion } from '../../types';
 import { useKidStore } from '../../store/useKidStore';
@@ -112,14 +113,14 @@ export const KidsQuizGame: React.FC = () => {
   const ageGroup = activeProfile?.ageGroup ?? 1;
   const [roundSeed, setRoundSeed] = useState(0);
 
-  const { data: apiQuestions = [], isLoading } = useQuery({
+  const { data: apiQuestions, isLoading } = useQuery({
     queryKey: ['quiz-questions', ageGroup, roundSeed],
     queryFn: () => api.getQuizQuestions(ageGroup, 10),
     retry: 1,
   });
 
   const questions = useMemo(() => {
-    if (apiQuestions.length > 0) return apiQuestions;
+    if (apiQuestions?.length) return apiQuestions;
     return [...OFFLINE_QUIZ_QUESTIONS].sort(() => Math.random() - 0.5);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiQuestions, roundSeed]);
@@ -197,7 +198,8 @@ export const KidsQuizGame: React.FC = () => {
   };
 
   const handleAnswer = (optIdx: number) => {
-    if (!currentQuestion || selectedIdx !== null) return;
+    if (!currentQuestion || selectedIdx !== null || usingLifeline) return;
+    cancelSpeech();
     setSelectedIdx(optIdx);
 
     const isRight = optIdx === currentQuestion.correctIndex;
@@ -212,48 +214,53 @@ export const KidsQuizGame: React.FC = () => {
       playWrong();
     }
 
-    setTimeout(() => {
-      if (currentIdx + 1 >= questions.length) {
-        const duration = Math.max(
-          1,
-          Math.round((Date.now() - startTime) / 1000)
-        );
-        const starsEarned = Math.max(5, nextCorrect * 4);
-        setVictory({
-          open: true,
-          score: nextScore,
-          stars: starsEarned,
-          correct: nextCorrect,
-        });
-        recordGamePlay('KidsQuiz');
+    if (currentIdx + 1 < questions.length) return;
+    const duration = Math.max(
+      1,
+      Math.round((Date.now() - startTime) / 1000)
+    );
+    const starsEarned = Math.max(5, nextCorrect * 4);
+    setVictory({
+      open: false,
+      score: nextScore,
+      stars: starsEarned,
+      correct: nextCorrect,
+    });
+    recordGamePlay('KidsQuiz');
 
-        if (activeProfile) {
-          api
-            .submitGameResult({
-              kidProfileId: activeProfile.id,
-              gameType: 'KidsQuiz',
-              score: nextScore,
-              starsEarned,
-              durationSeconds: duration,
-            })
-            .then((res) => {
-              updateStars(res.newTotalStars);
-              queryClient.invalidateQueries({ queryKey: ['profiles'] });
-              queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
-            })
-            .catch(() => {
-              addLocalStars(starsEarned);
-            });
-        }
-      } else {
-        setCurrentIdx((i) => i + 1);
-        setSelectedIdx(null);
-        setHiddenOptions([]);
-      }
-    }, 950);
+    if (activeProfile) {
+      api
+        .submitGameResult({
+          kidProfileId: activeProfile.id,
+          gameType: 'KidsQuiz',
+          score: nextScore,
+          starsEarned,
+          durationSeconds: duration,
+        })
+        .then((res) => {
+          updateStars(res.newTotalStars);
+          queryClient.invalidateQueries({ queryKey: ['profiles'] });
+          queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
+        })
+        .catch(() => {
+          addLocalStars(starsEarned);
+        });
+    }
   };
 
-  if (isLoading && apiQuestions.length === 0) {
+  const continueQuiz = () => {
+    if (selectedIdx === null) return;
+    cancelSpeech();
+    if (currentIdx + 1 === questions.length) {
+      setVictory(result => ({ ...result, open: true }));
+      return;
+    }
+    setCurrentIdx(i => i + 1);
+    setSelectedIdx(null);
+    setHiddenOptions([]);
+  };
+
+  if (isLoading) {
     return (
       <div className="py-20 text-center text-xl font-black text-pink-600">
         💡 Đang chuẩn bị câu đố vui cho Bé Xoài...
@@ -273,35 +280,39 @@ export const KidsQuizGame: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800">
-            💡 Đố Vui Cổ Tích & Emoji
+            💡 Đố vui cổ tích
           </h1>
-          <p className="text-sm sm:text-base font-bold text-slate-500">
-            Gói câu đố dành cho Bé Xoài ({ageGroup === 1 ? '6–7 tuổi' : '8–10 tuổi'})!
-          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <ToyButton
             size="sm"
             color="white"
             onClick={handleReadAloud}
             title="Đọc to câu hỏi bằng tiếng Việt"
+            className="!px-2"
           >
             <Volume2 className="h-4 w-4 text-pink-500" />
-            Đọc câu hỏi
+            Nghe câu hỏi
           </ToyButton>
 
-          <ToyButton
-            size="sm"
-            color={canUse5050 ? 'yellow' : 'slate'}
-            disabled={!canUse5050 || usingLifeline}
-            onClick={handleUse5050}
-            title="Ẩn 2 đáp án sai (tốn 10 Sao)"
-          >
-            <HelpCircle className="h-4 w-4" />
-            50/50 (-10
-            <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-600 inline" />)
-          </ToyButton>
+          {selectedIdx !== null ? (
+            <ToyButton color="purple" size="sm" onClick={continueQuiz}>
+              {currentIdx + 1 === questions.length ? 'Xem kết quả' : 'Câu tiếp'} →
+            </ToyButton>
+          ) : (
+            <ToyButton
+              size="sm"
+              color={canUse5050 ? 'yellow' : 'slate'}
+              disabled={!canUse5050 || usingLifeline}
+              onClick={handleUse5050}
+              title="Ẩn 2 đáp án sai (tốn 10 Sao)"
+              className="!px-2 !gap-1"
+            >
+              <HelpCircle className="h-4 w-4" />
+              Gợi ý (−10 <Star aria-label="sao" className="h-3.5 w-3.5 fill-amber-500 text-amber-600" />)
+            </ToyButton>
+          )}
         </div>
       </div>
 
@@ -330,7 +341,7 @@ export const KidsQuizGame: React.FC = () => {
         animate={{ y: 0, opacity: 1 }}
         className="rounded-3xl bg-white p-4 sm:p-8 shadow-xl border-4 border-pink-200"
       >
-        <div className="flex flex-col items-center text-center">
+        <div className="flex flex-wrap sm:flex-col gap-x-2 items-center justify-center text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-pink-100 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-pink-600">
             <Sparkles className="h-3.5 w-3.5" />
             {currentQuestion.category}
@@ -339,18 +350,18 @@ export const KidsQuizGame: React.FC = () => {
           <motion.div
             animate={{ scale: [1, 1.1, 1] }}
             transition={{ repeat: Infinity, duration: 2.5 }}
-            className="my-3.5 sm:my-5 text-6xl sm:text-8xl drop-shadow-sm"
+            className="my-2 sm:my-5 text-4xl sm:text-8xl drop-shadow-sm"
           >
             {currentQuestion.mediaEmoji}
           </motion.div>
 
-          <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-800 leading-snug">
+          <h2 className="w-full text-lg sm:text-2xl md:text-3xl font-black text-slate-800 leading-snug">
             {currentQuestion.questionText}
           </h2>
         </div>
 
         {/* Options */}
-        <div className="mt-5 sm:mt-7 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        <div className="mt-4 sm:mt-7 grid grid-cols-2 gap-2 sm:gap-4">
           {currentQuestion.options.map((opt, idx) => {
             const isHidden = hiddenOptions.includes(idx);
             if (isHidden) {
@@ -384,13 +395,13 @@ export const KidsQuizGame: React.FC = () => {
                 key={idx}
                 size="lg"
                 color={btnColor}
-                disabled={selectedIdx !== null}
+                disabled={selectedIdx !== null || usingLifeline}
                 onClick={() => handleAnswer(idx)}
                 silent
-                className="justify-start text-left !py-3.5 sm:!py-4 !px-4 sm:!px-6"
+                className="disabled:!opacity-100 !justify-start text-left min-h-14 !gap-1.5 !py-2 sm:!py-4 !px-2 sm:!px-6"
               >
-                <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl bg-white/25 text-sm sm:text-base font-black">
-                  {OPTION_LABELS[idx]}
+                <span className="flex h-5 w-5 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-white/25 text-sm sm:text-base font-black">
+                  {selectedIdx !== null && idx === currentQuestion.correctIndex ? '✓' : OPTION_LABELS[idx]}
                 </span>
                 <span className="text-base sm:text-lg leading-tight">
                   {opt}

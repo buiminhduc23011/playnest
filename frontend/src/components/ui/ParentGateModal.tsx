@@ -58,7 +58,7 @@ export const ParentGateModal: React.FC<ParentGateModalProps> = ({
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.85, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-            className="relative w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl border-4 border-sky-200"
+            className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-white p-7 shadow-2xl border-4 border-sky-200"
           >
             <button
               onClick={onClose}

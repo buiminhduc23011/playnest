@@ -45,10 +45,10 @@ const STICKERS = [
 ];
 
 const TEMPLATES: Array<{ id: TemplateKey; label: string; emoji: string }> = [
-  { id: 'mango', label: 'Bé Xoài Cute', emoji: '🥭' },
-  { id: 'unicorn', label: 'Kỳ Lân Mơ Mộng', emoji: '🦄' },
-  { id: 'castle', label: 'Lâu Đài Cổ Tích', emoji: '🏰' },
-  { id: 'blank', label: 'Giấy Trắng Tự Do', emoji: '📄' },
+  { id: 'mango', label: 'Bé Xoài', emoji: '🥭' },
+  { id: 'unicorn', label: 'Cầu vồng', emoji: '🦄' },
+  { id: 'castle', label: 'Lâu đài', emoji: '🏰' },
+  { id: 'blank', label: 'Giấy trắng', emoji: '📄' },
 ];
 
 const CANVAS_W = 800;
@@ -62,7 +62,7 @@ export const MagicCanvasGame: React.FC = () => {
     recordGamePlay,
     setRoute,
   } = useKidStore();
-  const { playClick, playSparkle, playPop } = useSoundEffects();
+  const { playClick, playSparkle, playPop, playNote } = useSoundEffects();
   const queryClient = useQueryClient();
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -72,7 +72,7 @@ export const MagicCanvasGame: React.FC = () => {
 
   const [tool, setTool] = useState<ToolMode>('crayon');
   const [color, setColor] = useState<string>(PALETTE[0].hex);
-  const [brushSize, setBrushSize] = useState<number>(14);
+  const [brushSize, setBrushSize] = useState<number>(16);
   const [selectedSticker, setSelectedSticker] = useState<string>('🥭');
   const [template, setTemplate] = useState<TemplateKey>('mango');
   const [actionCount, setActionCount] = useState<number>(0);
@@ -187,7 +187,7 @@ export const MagicCanvasGame: React.FC = () => {
       ctx.font = '800 22px Nunito, sans-serif';
       ctx.fillStyle = '#A855F7';
       ctx.textAlign = 'center';
-      ctx.fillText('Lâu Đài Cổ Tích Của Công Chúa Xoài 🏰👑', 400, 485);
+      ctx.fillText('Lâu đài Của Công Chúa Xoài 🏰👑', 400, 485);
     } else if (tpl === 'unicorn') {
       // Rainbow & Clouds + Magical Star Heart for Unicorn Dreamland
       for (let r = 210; r >= 130; r -= 26) {
@@ -274,6 +274,8 @@ export const MagicCanvasGame: React.FC = () => {
       return;
     }
 
+    if (tool === 'sparkle' || tool === 'rainbow') playNote(659.25, 'bell');
+    else playPop(tool === 'eraser' ? 0.6 : 0.85);
     canvas.setPointerCapture(e.pointerId);
     isDrawingRef.current = true;
     lastPointRef.current = pt;
@@ -376,80 +378,46 @@ export const MagicCanvasGame: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-5xl px-3 sm:px-4 py-4 sm:py-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800">
-            🎨 Xưởng Vẽ & Sticker Công Chúa
-          </h1>
-          <p className="text-sm sm:text-base font-bold text-slate-500">
-            Tô màu bằng ngón tay với Cọ Cầu Vồng, Kim Tuyến và dán Sticker thật xinh nhé!
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <ToyButton size="sm" color="white" onClick={handleDownload}>
-            <Download className="h-4 w-4 text-sky-600" />
-            Lưu tranh
-          </ToyButton>
-          <ToyButton
-            size="sm"
-            color="slate"
-            onClick={() => {
-              playClick();
-              drawTemplateBackground(template);
-              setActionCount(0);
-            }}
-          >
-            <Trash2 className="h-4 w-4" />
-            Vẽ lại
-          </ToyButton>
-          <ToyButton
-            size="sm"
-            color="pink"
-            disabled={actionCount < 3}
-            onClick={handleFinishArtwork}
-          >
-            <Star className="h-4 w-4 fill-amber-300 text-amber-200" />
-            Khoe tranh (+Sao)
-          </ToyButton>
-        </div>
+      <div className="mb-4">
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800">🎨 Xưởng vẽ của bé</h1>
+        <p className="text-sm sm:text-base font-bold text-slate-500">Dùng ngón tay để vẽ hoặc dán hình lên tranh.</p>
       </div>
 
-      {/* Template Switcher */}
-      <div className="mb-3 flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        {TEMPLATES.map((tpl) => (
-          <ToyButton
-            key={tpl.id}
-            size="sm"
-            color={template === tpl.id ? 'purple' : 'white'}
-            onClick={() => setTemplate(tpl.id)}
-            className="shrink-0"
-          >
-            <span>{tpl.emoji}</span>
-            <span>{tpl.label}</span>
-          </ToyButton>
-        ))}
+      {/* Responsive Touch Canvas */}
+      <div className="mb-3 overflow-hidden rounded-3xl bg-white p-2 sm:p-3 shadow-xl border-4 border-pink-300">
+        <canvas
+          aria-label="Giấy vẽ của bé"
+          ref={canvasRef}
+          width={CANVAS_W}
+          height={CANVAS_H}
+          style={{ touchAction: 'none' }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          className="w-full h-auto aspect-[800/520] rounded-2xl cursor-crosshair select-none block"
+        />
       </div>
 
       {/* Tool & Palette Bar */}
       <div className="mb-4 rounded-3xl bg-white p-3.5 sm:p-4 shadow-md border-2 border-pink-200 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Brush Modes */}
-          <div className="flex flex-wrap gap-1.5 sm:gap-2">
+          <div className="drawing-tools">
             <ToyButton
               size="sm"
               color={tool === 'crayon' ? 'pink' : 'white'}
               onClick={() => setTool('crayon')}
             >
               <Paintbrush className="h-4 w-4" />
-              Bút màu
+              Bút
             </ToyButton>
             <ToyButton
               size="sm"
               color={tool === 'rainbow' ? 'orange' : 'white'}
               onClick={() => setTool('rainbow')}
             >
-              🌈 Cầu vồng
+              <span aria-hidden="true">🌈</span> Cầu vồng
             </ToyButton>
             <ToyButton
               size="sm"
@@ -457,14 +425,14 @@ export const MagicCanvasGame: React.FC = () => {
               onClick={() => setTool('sparkle')}
             >
               <Sparkles className="h-4 w-4" />
-              Kim tuyến
+              Nhũ
             </ToyButton>
             <ToyButton
               size="sm"
               color={tool === 'sticker' ? 'green' : 'white'}
               onClick={() => setTool('sticker')}
             >
-              🥭 Dán Sticker
+              <span aria-hidden="true">🥭</span> Dán hình
             </ToyButton>
             <ToyButton
               size="sm"
@@ -491,7 +459,7 @@ export const MagicCanvasGame: React.FC = () => {
                     setBrushSize(sz);
                   }}
                   className={[
-                    'flex h-9 w-9 items-center justify-center rounded-xl border-2 cursor-pointer',
+                    'flex h-11 w-11 items-center justify-center rounded-xl border-2 cursor-pointer',
                     brushSize === sz
                       ? 'border-pink-500 bg-pink-50'
                       : 'border-slate-200 bg-white',
@@ -513,9 +481,9 @@ export const MagicCanvasGame: React.FC = () => {
 
         {/* Color Swatches OR Sticker Tray */}
         {tool === 'sticker' ? (
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+          <div className="flex flex-wrap items-center gap-2 py-1">
             <span className="text-xs font-extrabold text-emerald-600 shrink-0">
-              Chọn hình rồi chạm lên tranh:
+              Chọn hình
             </span>
             {STICKERS.map((st) => (
               <button
@@ -538,19 +506,20 @@ export const MagicCanvasGame: React.FC = () => {
           </div>
         ) : (
           tool === 'crayon' && (
-            <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
+            <div className="flex flex-wrap items-center gap-2 py-1">
               {PALETTE.map((c) => (
                 <button
                   key={c.hex}
                   type="button"
                   title={c.name}
+                  aria-pressed={color === c.hex}
                   onClick={() => {
                     playClick();
                     setColor(c.hex);
                   }}
                   style={{ backgroundColor: c.hex }}
                   className={[
-                    'h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-full border-3 transition-transform cursor-pointer',
+                    'h-11 w-11 shrink-0 rounded-full border-3 transition-transform cursor-pointer',
                     color === c.hex
                       ? 'border-slate-800 scale-115 ring-3 ring-pink-200'
                       : 'border-white shadow-sm',
@@ -562,24 +531,53 @@ export const MagicCanvasGame: React.FC = () => {
         )}
       </div>
 
-      {/* Responsive Touch Canvas */}
-      <div className="overflow-hidden rounded-3xl bg-white p-2 sm:p-3 shadow-xl border-4 border-pink-300">
-        <canvas
-          ref={canvasRef}
-          width={CANVAS_W}
-          height={CANVAS_H}
-          style={{ touchAction: 'none' }}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-          className="w-full h-auto aspect-[800/520] rounded-2xl cursor-crosshair select-none block"
-        />
+      {/* Template Switcher */}
+      <div className="mb-3 flex flex-wrap gap-2">
+        {TEMPLATES.map((tpl) => (
+          <ToyButton
+            key={tpl.id}
+            size="sm"
+            color={template === tpl.id ? 'purple' : 'white'}
+            onClick={() => setTemplate(tpl.id)}
+            className="shrink-0"
+          >
+            <span>{tpl.emoji}</span>
+            <span>{tpl.label}</span>
+          </ToyButton>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <ToyButton size="sm" color="white" onClick={handleDownload}>
+          <Download className="h-4 w-4 text-sky-600" />
+          Lưu tranh
+        </ToyButton>
+        <ToyButton
+          size="sm"
+          color="slate"
+          onClick={() => {
+            playClick();
+            drawTemplateBackground(template);
+            setActionCount(0);
+          }}
+        >
+          <Trash2 className="h-4 w-4" />
+          Vẽ lại
+        </ToyButton>
+        <ToyButton
+          size="sm"
+          color="pink"
+          disabled={actionCount < 3}
+          onClick={handleFinishArtwork}
+        >
+          <Star className="h-4 w-4 fill-amber-300 text-amber-200" />
+          Khoe tranh
+        </ToyButton>
       </div>
 
       {actionCount < 3 && (
         <p className="mt-2.5 text-center text-xs sm:text-sm font-bold text-pink-500">
-          ✨ Bé hãy vẽ hoặc dán ít nhất 3 nét để mở nút "Khoe tranh (+Sao)" nhé!
+          ✨ Bé hãy vẽ hoặc dán ít nhất 3 nét để mở nút "Khoe tranh" nhé!
         </p>
       )}
 

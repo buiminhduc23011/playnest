@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Timer, Zap } from 'lucide-react';
+import { Play, Timer } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import { useKidStore } from '../../store/useKidStore';
@@ -57,7 +57,7 @@ export const WhackAMoleGame: React.FC = () => {
     recordGamePlay,
     setRoute,
   } = useKidStore();
-  const { playCorrect, playWrong, playClick } = useSoundEffects();
+  const { playCorrect, playWrong, playStart, playPop } = useSoundEffects();
   const queryClient = useQueryClient();
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -77,17 +77,8 @@ export const WhackAMoleGame: React.FC = () => {
   const scoreRef = useRef(0);
   const timeLeftRef = useRef(60);
   const entityIdRef = useRef(1);
-  const spawnTimerRef = useRef<number | null>(null);
-
-  const clearTimers = () => {
-    if (spawnTimerRef.current) {
-      window.clearTimeout(spawnTimerRef.current);
-      spawnTimerRef.current = null;
-    }
-  };
 
   const finishGame = useCallback(() => {
-    clearTimers();
     setIsPlaying(false);
     setHoles(Array(9).fill(null));
     const finalScore = Math.max(0, scoreRef.current);
@@ -121,46 +112,38 @@ export const WhackAMoleGame: React.FC = () => {
     updateStars,
   ]);
 
-  const scheduleNextSpawn = useCallback(() => {
-    const fastMode = timeLeftRef.current <= 20;
-    const interval = fastMode ? 480 : 780;
-    const stayDuration = fastMode ? 900 : 1250;
-
-    spawnTimerRef.current = window.setTimeout(() => {
-      if (timeLeftRef.current <= 0) return;
-
-      setHoles((prev) => {
-        const emptyIndices = prev
-          .map((h, i) => (h === null ? i : -1))
-          .filter((i) => i !== -1);
-        if (emptyIndices.length === 0) return prev;
-
-        const chosenIdx =
-          emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
-        const critter = pickRandomCritter();
-        const eid = entityIdRef.current++;
-
-        const next = [...prev];
-        next[chosenIdx] = { id: eid, ...critter };
-
-        window.setTimeout(() => {
-          setHoles((curr) =>
-            curr[chosenIdx]?.id === eid
-              ? curr.map((item, idx) => (idx === chosenIdx ? null : item))
-              : curr
-          );
-        }, stayDuration);
-
-        return next;
+  useEffect(() => {
+    if (!isPlaying) return;
+    const expiryTimers = new Set<number>();
+    const spawn = (critter: Omit<HoleEntity, 'id'>) => {
+      const entity = { ...critter, id: entityIdRef.current++ };
+      const start = Math.floor(Math.random() * 9);
+      setHoles(prev => {
+        const firstFree = prev.findIndex((_, offset) => prev[(start + offset) % prev.length] === null);
+        if (firstFree < 0) return prev;
+        const idx = (start + firstFree) % prev.length;
+        return prev.map((hole, i) => i === idx ? entity : hole);
       });
+      const timer = window.setTimeout(() => {
+        setHoles(prev => prev.map(hole => hole?.id === entity.id ? null : hole));
+        expiryTimers.delete(timer);
+      }, 2800);
+      expiryTimers.add(timer);
+    };
 
-      scheduleNextSpawn();
-    }, interval);
-  }, []);
+    spawn(CRITTERS[0]);
+    const interval = window.setInterval(() => {
+      spawn(pickRandomCritter());
+      playPop(0.65);
+    }, 1800);
+    return () => {
+      window.clearInterval(interval);
+      expiryTimers.forEach(id => window.clearTimeout(id));
+    };
+  }, [isPlaying, playPop]);
 
   const startGame = () => {
-    playClick();
-    clearTimers();
+    playStart();
     scoreRef.current = 0;
     timeLeftRef.current = 60;
     setScore(0);
@@ -169,7 +152,6 @@ export const WhackAMoleGame: React.FC = () => {
     setFeedbacks([]);
     setVictory({ open: false, score: 0, stars: 0 });
     setIsPlaying(true);
-    scheduleNextSpawn();
   };
 
   useEffect(() => {
@@ -184,10 +166,6 @@ export const WhackAMoleGame: React.FC = () => {
     }, 1000);
     return () => window.clearInterval(id);
   }, [isPlaying, finishGame]);
-
-  useEffect(() => {
-    return () => clearTimers();
-  }, []);
 
   const handleWhack = (idx: number) => {
     const entity = holes[idx];
@@ -223,30 +201,22 @@ export const WhackAMoleGame: React.FC = () => {
     }, 650);
   };
 
-  const isSpeedUp = isPlaying && timeLeft <= 20;
-
   return (
-    <div className="mx-auto max-w-3xl px-3 sm:px-4 py-4 sm:py-6">
+    <div className="reaction-game mx-auto max-w-3xl px-3 sm:px-4 py-4 sm:py-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800">
-            🔨 Bắt Thỏ & Hái Xoài Sao
+            🐰 Bắt thỏ hái sao
           </h1>
           <p className="text-sm sm:text-base font-bold text-slate-500">
-            Chạm nhanh vào 🐰 🥭 ⭐ để ghi điểm, cẩn thận né quả bom 💣 nhé!
+            Chạm vào 🐰 🥭 ⭐ để ghi điểm, cẩn thận né quả bom 💣 nhé!
           </p>
         </div>
 
-        {!isPlaying && (
-          <ToyButton color="green" size="md" onClick={startGame}>
-            <Play className="h-5 w-5 fill-current" />
-            Bắt đầu
-          </ToyButton>
-        )}
       </div>
 
       {/* HUD */}
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4">
+      <div className="reaction-hud mb-4 grid grid-cols-2 gap-3 sm:gap-4">
         <div className="flex items-center justify-between rounded-2xl bg-white px-4 sm:px-5 py-2.5 sm:py-3.5 shadow-xs border-2 border-pink-200">
           <div className="flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base font-extrabold text-slate-600">
             <Timer className="h-5 w-5 sm:h-6 sm:w-6 text-pink-500" />
@@ -272,45 +242,37 @@ export const WhackAMoleGame: React.FC = () => {
         </div>
       </div>
 
-      {isSpeedUp && (
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className="mb-3.5 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 to-amber-500 py-2 px-3 text-xs sm:text-sm font-black text-white shadow-md"
-        >
-          <Zap className="h-4 w-4 sm:h-5 sm:w-5 fill-yellow-200 text-yellow-200" />
-          20 GIÂY CUỐI — TĂNG TỐC SIÊU NHANH!
-        </motion.div>
-      )}
-
       {/* 3x3 Meadow Board */}
       <motion.div
         animate={shake ? { x: [-10, 10, -8, 8, 0] } : { x: 0 }}
         transition={{ duration: 0.3 }}
         style={{ touchAction: 'manipulation' }}
-        className="relative mx-auto max-w-md sm:max-w-xl rounded-3xl bg-gradient-to-b from-emerald-200 via-emerald-300 to-green-400 p-3.5 sm:p-7 shadow-xl border-4 border-emerald-500"
+        className="reaction-stage mole-board relative mx-auto w-full max-w-[clamp(240px,calc(100dvh-275px),36rem)] rounded-3xl bg-gradient-to-b from-emerald-200 via-emerald-300 to-green-400 p-3 sm:p-6 shadow-xl border-4 border-emerald-500"
       >
         {!isPlaying && !victory.open && (
           <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-3xl bg-slate-900/40 backdrop-blur-[2px] p-5 text-center">
             <div className="text-5xl sm:text-6xl mb-3">🐰🥭⭐</div>
             <h2 className="text-2xl sm:text-3xl font-black text-white drop-shadow">
-              Sẵn sàng chưa Bé Xoài ơi?
+              Thỏ sắp ló tai rồi!
             </h2>
             <p className="mt-1 mb-5 text-sm sm:text-base text-white/95 font-bold">
               🐭 +10 • 🐰 +15 • ⭐ +20 • 🥭 +25 • 💣 -15
             </p>
-            <ToyButton size="xl" color="yellow" onClick={startGame}>
+            <ToyButton size="xl" color="yellow" onClick={startGame} silent>
               <Play className="h-6 w-6 fill-current" />
-              CHƠI NGAY!
+              Bắt đầu
             </ToyButton>
           </div>
         )}
 
         <div className="grid grid-cols-3 gap-2.5 sm:gap-5">
           {holes.map((entity, idx) => (
-            <div
+            <button
               key={idx}
-              onPointerDown={() => handleWhack(idx)}
+              type="button"
+              disabled={!isPlaying}
+              aria-label={`Ô ${idx + 1}${entity ? ' ' + entity.emoji : ''}`}
+              onClick={() => handleWhack(idx)}
               className="relative flex aspect-square cursor-pointer flex-col items-center justify-end overflow-hidden rounded-2xl sm:rounded-3xl bg-emerald-700/25 p-1.5 sm:p-2 select-none active:scale-95 transition-transform"
             >
               {/* Floating score feedback */}
@@ -352,7 +314,7 @@ export const WhackAMoleGame: React.FC = () => {
 
               {/* Grass/Soil Mound */}
               <div className="z-20 h-5 sm:h-7 w-full rounded-full bg-amber-800/85 border-t-4 border-amber-950/40 shadow-inner" />
-            </div>
+            </button>
           ))}
         </div>
       </motion.div>
@@ -360,7 +322,7 @@ export const WhackAMoleGame: React.FC = () => {
       <VictoryModal
         isOpen={victory.open}
         title="Nhanh Tay Lẹ Mắt Quá!"
-        subtitle="Bé Xoài đã hoàn thành 60 giây siêu tốc!"
+        subtitle="Bé đã chơi trọn một lượt bắt thỏ!"
         emoji="🌟"
         score={victory.score}
         starsEarned={victory.stars}

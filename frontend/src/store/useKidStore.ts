@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { GameRoute, KidProfile } from '../types';
+import { GAME_ROUTES, type GameRoute, type KidProfile } from '../types';
+
+export function readLocationRoute(): GameRoute {
+  const hash = window.location.hash.slice(1);
+  return GAME_ROUTES.find(route => route === hash) ?? 'home';
+}
 
 export const DEFAULT_BE_XOAI_PROFILE: KidProfile = {
   id: '11111111-1111-1111-1111-111111111111',
@@ -33,10 +38,10 @@ interface KidState {
 
 export const useKidStore = create<KidState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       activeProfile: DEFAULT_BE_XOAI_PROFILE,
       soundEnabled: true,
-      currentRoute: 'home',
+      currentRoute: readLocationRoute(),
       lastDailyGiftDate: null,
       mascotHearts: 5,
       gamesPlayedCounts: {},
@@ -92,9 +97,15 @@ export const useKidStore = create<KidState>()(
         ),
       toggleSound: () => set((state) => ({ soundEnabled: !state.soundEnabled })),
       setRoute: (route) => {
-        if (typeof window !== 'undefined') {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+        const from = get().currentRoute;
+        if (from === route) return;
+        if (route === 'home' && window.history.state?.playnestFrom === 'home') {
+          window.history.back();
+          return;
         }
+        const url = new URL(window.location.href);
+        url.hash = route === 'home' ? '' : route;
+        window.history.pushState({ playnestFrom: from }, '', url);
         set({ currentRoute: route });
       },
       claimDailyGift: (dateStr) => set({ lastDailyGiftDate: dateStr }),

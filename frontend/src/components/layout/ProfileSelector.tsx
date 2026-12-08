@@ -100,7 +100,8 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
             >
               <button
                 onClick={onClose}
-                className="absolute right-3.5 top-3.5 rounded-full p-2 text-slate-400 hover:bg-pink-50 hover:text-pink-600 cursor-pointer"
+                aria-label="Đóng hồ sơ"
+                className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full text-slate-500 hover:bg-pink-50 hover:text-pink-600 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>

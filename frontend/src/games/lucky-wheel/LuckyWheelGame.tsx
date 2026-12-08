@@ -182,7 +182,7 @@ export const LuckyWheelGame: React.FC = () => {
 
   useEffect(() => {
     drawWheel(rotationRef.current);
-  }, [drawWheel]);
+  }, [drawWheel, isLoading]);
 
   useEffect(() => {
     return () => {
@@ -211,7 +211,7 @@ export const LuckyWheelGame: React.FC = () => {
     setIsSpinning(true);
 
     const startAngle = rotationRef.current;
-    const extraSpins = 5 + Math.random() * 4;
+    const extraSpins = 2 + Math.random();
     const targetDelta = extraSpins * 2 * Math.PI;
     const duration = 4600 + Math.random() * 1000;
     const startTime = performance.now();
@@ -221,7 +221,7 @@ export const LuckyWheelGame: React.FC = () => {
     const animate = (now: number) => {
       const elapsed = now - startTime;
       const t = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - t, 4);
+      const eased = 1 - Math.pow(1 - t, 3);
       const currentAngle = startAngle + targetDelta * eased;
 
       rotationRef.current = currentAngle;
@@ -290,7 +290,7 @@ export const LuckyWheelGame: React.FC = () => {
             🎡 Vòng Quay May Mắn
           </h1>
           <p className="text-sm sm:text-base font-bold text-slate-500">
-            Nhấn nút Quay Ngay để xem điều bất ngờ dành cho Bé Xoài!
+            Chạm nút quay để mở một bất ngờ!
           </p>
         </div>
 
@@ -307,7 +307,7 @@ export const LuckyWheelGame: React.FC = () => {
       </div>
 
       {/* Config Switcher */}
-      <div className="mb-5 flex gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:justify-center">
+      {configs.length > 1 && <div className="mb-4 flex flex-wrap gap-2 sm:justify-center">
         {configs.map((cfg) => (
           <ToyButton
             key={cfg.id}
@@ -320,11 +320,11 @@ export const LuckyWheelGame: React.FC = () => {
             {cfg.title}
           </ToyButton>
         ))}
-      </div>
+      </div>}
 
       {/* Fluid Responsive Wheel Stage */}
       <div className="flex flex-col items-center rounded-3xl bg-white/92 p-4 sm:p-8 shadow-xl border-4 border-pink-200">
-        <div className="relative flex w-full max-w-[275px] xs:max-w-[320px] sm:max-w-[390px] items-center justify-center">
+        <div className="relative flex w-full max-w-[clamp(180px,calc(100dvh-320px),390px)] items-center justify-center">
           {/* Top Pointer */}
           <motion.div
             animate={pointerKick ? { rotate: -22 } : { rotate: 0 }}
@@ -361,7 +361,7 @@ export const LuckyWheelGame: React.FC = () => {
             className="w-full max-w-xs sm:min-w-[250px]"
           >
             <Sparkles className="h-6 w-6" />
-            {isSpinning ? 'Đang quay...' : 'QUAY NGAY!'}
+            {isSpinning ? 'Đang quay…' : 'Quay ngay'}
           </ToyButton>
         </div>
       </div>
@@ -380,7 +380,7 @@ export const LuckyWheelGame: React.FC = () => {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-              className="w-full max-w-md rounded-3xl bg-white p-6 sm:p-8 text-center shadow-2xl border-4 border-pink-300"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-white p-6 sm:p-8 text-center shadow-2xl border-4 border-pink-300"
             >
               <motion.div
                 animate={{ scale: [1, 1.25, 1] }}

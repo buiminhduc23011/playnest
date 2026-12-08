@@ -52,19 +52,12 @@ export interface LeaderboardEntry {
   playedAt: string;
 }
 
-export type GameRoute =
-  | 'home'
-  | 'lucky-wheel'
-  | 'memory-match'
-  | 'whack-a-mole'
-  | 'math-dash'
-  | 'kids-quiz'
-  | 'bubble-pop'
-  | 'animal-piano'
-  | 'magic-canvas'
-  | 'badges'
-  | 'shop'
-  | 'leaderboard';
+export const GAME_ROUTES = [
+  'home', 'lucky-wheel', 'memory-match', 'whack-a-mole', 'math-dash',
+  'kids-quiz', 'bubble-pop', 'animal-piano', 'magic-canvas', 'badges', 'shop', 'leaderboard',
+] as const;
+
+export type GameRoute = typeof GAME_ROUTES[number];
 
 export type GameTypeKey =
   | 'LuckyWheel'

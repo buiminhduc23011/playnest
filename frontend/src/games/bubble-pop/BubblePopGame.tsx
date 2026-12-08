@@ -82,7 +82,7 @@ const BUBBLE_TYPES: Array<{
 const GAME_DURATION = 45;
 const PENTATONIC_MULTS = [1, 1.125, 1.25, 1.5, 1.667, 2];
 
-function createRandomBubble(id: number, fastMode: boolean): BubbleEntity {
+function createRandomBubble(id: number): BubbleEntity {
   const total = BUBBLE_TYPES.reduce((acc, item) => acc + item.weight, 0);
   let r = Math.random() * total;
   let chosen = BUBBLE_TYPES[0];
@@ -101,9 +101,7 @@ function createRandomBubble(id: number, fastMode: boolean): BubbleEntity {
       ? 80
       : 64 + Math.floor(Math.random() * 20);
   const xPct = 10 + Math.random() * 76;
-  const durationSec = fastMode
-    ? 2.8 + Math.random() * 1.4
-    : 3.8 + Math.random() * 1.8;
+  const durationSec = 7 + Math.random() * 2;
 
   return {
     id,
@@ -125,7 +123,7 @@ export const BubblePopGame: React.FC = () => {
     recordGamePlay,
     setRoute,
   } = useKidStore();
-  const { playPop, playSparkle, playWrong, playClick } = useSoundEffects();
+  const { playPop, playSparkle, playWrong, playStart } = useSoundEffects();
   const queryClient = useQueryClient();
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -147,18 +145,9 @@ export const BubblePopGame: React.FC = () => {
   const mangoRef = useRef(0);
   const timeLeftRef = useRef(GAME_DURATION);
   const nextIdRef = useRef(1);
-  const spawnTimerRef = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
-  const clearSpawner = () => {
-    if (spawnTimerRef.current) {
-      window.clearTimeout(spawnTimerRef.current);
-      spawnTimerRef.current = null;
-    }
-  };
-
   const finishGame = useCallback(() => {
-    clearSpawner();
     setIsPlaying(false);
     setBubbles([]);
 
@@ -198,27 +187,28 @@ export const BubblePopGame: React.FC = () => {
     updateStars,
   ]);
 
-  const scheduleSpawn = useCallback(() => {
-    const fast = timeLeftRef.current <= 15;
-    const delay = fast ? 380 : 540;
-
-    spawnTimerRef.current = window.setTimeout(() => {
-      if (timeLeftRef.current <= 0) return;
-
-      const bubble = createRandomBubble(nextIdRef.current++, fast);
-      setBubbles((prev) => [...prev.slice(-18), bubble]);
-
-      window.setTimeout(() => {
+  useEffect(() => {
+    if (!isPlaying) return;
+    const expiryTimers = new Set<number>();
+    const spawn = () => {
+      const bubble = createRandomBubble(nextIdRef.current++);
+      setBubbles(prev => [...prev, bubble]);
+      const timer = window.setTimeout(() => {
         setBubbles((curr) => curr.filter((b) => b.id !== bubble.id));
+        expiryTimers.delete(timer);
       }, bubble.durationSec * 1000);
-
-      scheduleSpawn();
-    }, delay);
-  }, []);
+      expiryTimers.add(timer);
+    };
+    spawn();
+    const interval = window.setInterval(spawn, 1600);
+    return () => {
+      window.clearInterval(interval);
+      expiryTimers.forEach(id => window.clearTimeout(id));
+    };
+  }, [isPlaying]);
 
   const startGame = () => {
-    playClick();
-    clearSpawner();
+    playStart();
     scoreRef.current = 0;
     comboRef.current = 0;
     mangoRef.current = 0;
@@ -232,7 +222,6 @@ export const BubblePopGame: React.FC = () => {
     setBursts([]);
     setVictory({ open: false, score: 0, stars: 0, mangoes: 0 });
     setIsPlaying(true);
-    scheduleSpawn();
   };
 
   useEffect(() => {
@@ -247,10 +236,6 @@ export const BubblePopGame: React.FC = () => {
     }, 1000);
     return () => window.clearInterval(interval);
   }, [isPlaying, finishGame]);
-
-  useEffect(() => {
-    return () => clearSpawner();
-  }, []);
 
   const handlePopBubble = (
     e: React.PointerEvent<HTMLButtonElement>,
@@ -325,27 +310,21 @@ export const BubblePopGame: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-3 sm:px-4 py-4 sm:py-6">
+    <div className="reaction-game mx-auto max-w-4xl px-3 sm:px-4 py-4 sm:py-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800">
-            🫧 Bong Bóng Xoài Diệu Kỳ
+            🫧 Bong bóng diệu kỳ
           </h1>
           <p className="text-sm sm:text-base font-bold text-slate-500">
-            Chạm vỡ bong bóng 🥭 🦄 🌈 để gom điểm, tránh đám mây mưa 🌧️ nhé!
+            Chạm bong bóng để ghi điểm. Tránh mây mưa 🌧️ nhé!
           </p>
         </div>
 
-        {!isPlaying && (
-          <ToyButton color="pink" size="md" onClick={startGame}>
-            <Play className="h-5 w-5 fill-current" />
-            Chơi ngay
-          </ToyButton>
-        )}
       </div>
 
       {/* HUD */}
-      <div className="mb-4 grid grid-cols-3 gap-2.5 sm:gap-4">
+      <div className="reaction-hud mb-4 grid grid-cols-3 gap-2.5 sm:gap-4">
         <div className="flex flex-col sm:flex-row items-center justify-between rounded-2xl bg-white px-3 sm:px-5 py-2.5 sm:py-3 shadow-xs border-2 border-pink-200">
           <span className="flex items-center gap-1 text-xs sm:text-sm font-extrabold text-slate-500">
             <Timer className="h-4 w-4 text-pink-500" />
@@ -363,7 +342,7 @@ export const BubblePopGame: React.FC = () => {
 
         <div className="flex flex-col sm:flex-row items-center justify-between rounded-2xl bg-white px-3 sm:px-5 py-2.5 sm:py-3 shadow-xs border-2 border-amber-200">
           <span className="text-xs sm:text-sm font-extrabold text-slate-500">
-            🥭 Xoài bắt được
+            🥭 Xoài
           </span>
           <span className="text-xl sm:text-2xl font-black text-amber-500">
             {mangoCount}
@@ -386,8 +365,7 @@ export const BubblePopGame: React.FC = () => {
       {/* Sky Bubble Stage */}
       <div
         ref={stageRef}
-        style={{ touchAction: 'none' }}
-        className="relative h-[390px] sm:h-[460px] md:h-[500px] w-full overflow-hidden rounded-3xl bg-gradient-to-b from-sky-200 via-pink-100 to-amber-100 shadow-xl border-4 border-pink-300 select-none"
+        className="reaction-stage relative h-[clamp(230px,calc(100dvh-256px),500px)] w-full overflow-hidden rounded-3xl bg-gradient-to-b from-sky-200 via-pink-100 to-amber-100 shadow-xl border-4 border-pink-300 select-none"
       >
         {/* Soft decorative clouds */}
         <div className="pointer-events-none absolute left-6 top-6 text-4xl sm:text-5xl opacity-50">
@@ -421,17 +399,17 @@ export const BubblePopGame: React.FC = () => {
               transition={{ repeat: Infinity, duration: 2.2 }}
               className="text-6xl sm:text-7xl mb-3"
             >
-              🫧🥭🦄
+              <img src="/play/bubbles.webp" alt="" className="mx-auto h-16 sm:h-24" />
             </motion.div>
             <h2 className="text-2xl sm:text-3xl font-black text-pink-600">
-              Cơn Mưa Bong Bóng Kẹo Ngọt!
+              Bắt bong bóng nào!
             </h2>
             <p className="mt-1.5 mb-5 max-w-md text-sm sm:text-base font-bold text-slate-600">
-              Dùng ngón tay chạm thật nhanh vào bong bóng bay lên! Bong bóng Xoài 🥭 và Cầu Vồng 🌈 cho siêu nhiều điểm!
+              🥭 và 🌈 cho bé nhiều điểm hơn.
             </p>
-            <ToyButton size="xl" color="pink" onClick={startGame}>
+            <ToyButton size="xl" color="pink" onClick={startGame} silent>
               <Play className="h-6 w-6 fill-current" />
-              BẮT ĐẦU BẮT BONG BÓNG!
+              Bắt đầu
             </ToyButton>
           </div>
         )}
@@ -443,18 +421,20 @@ export const BubblePopGame: React.FC = () => {
               key={b.id}
               type="button"
               onPointerDown={(e) => handlePopBubble(e, b)}
-              initial={{ y: 520, opacity: 0.95, scale: 0.7 }}
+              initial={{ top: '100%', y: '0%', opacity: 0.95, scale: 0.85 }}
               animate={{
-                y: -130,
+                top: '0%',
+                y: '-100%',
                 opacity: 1,
                 scale: 1,
-                x: [0, 12, -12, 6, 0],
+                x: [0, 6, -6, 0],
               }}
               exit={{ scale: 1.45, opacity: 0, transition: { duration: 0.15 } }}
               transition={{
+                top: { duration: b.durationSec, ease: 'linear' },
                 y: { duration: b.durationSec, ease: 'linear' },
                 x: {
-                  duration: 2.2,
+                  duration: 3.8,
                   repeat: Infinity,
                   ease: 'easeInOut',
                 },

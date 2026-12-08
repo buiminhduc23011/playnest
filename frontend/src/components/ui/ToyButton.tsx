@@ -40,10 +40,10 @@ const COLOR_MAP: Record<ToyColor, string> = {
 };
 
 const SIZE_MAP: Record<ToySize, string> = {
-  sm: 'px-3.5 py-2 text-sm rounded-xl border-b-4',
+  sm: 'min-h-11 min-w-11 px-3.5 py-2 text-sm rounded-xl border-b-4',
   md: 'px-5 py-3 text-base rounded-2xl border-b-4',
   lg: 'px-7 py-4 text-lg rounded-2xl border-b-[5px]',
-  xl: 'px-9 py-5 text-2xl rounded-3xl border-b-[6px]',
+  xl: 'px-6 sm:px-9 py-3 sm:py-5 text-xl sm:text-2xl rounded-3xl border-b-[6px]',
 };
 
 export const ToyButton: React.FC<ToyButtonProps> = ({
@@ -76,7 +76,7 @@ export const ToyButton: React.FC<ToyButtonProps> = ({
       transition={{ type: 'spring', stiffness: 450, damping: 22 }}
       className={[
         'inline-flex items-center justify-center gap-2 font-extrabold tracking-wide select-none cursor-pointer transition-colors shadow-sm',
-        'active:border-b-0 active:translate-y-1',
+        'active:brightness-95',
         'disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-y-0',
         COLOR_MAP[color],
         SIZE_MAP[size],

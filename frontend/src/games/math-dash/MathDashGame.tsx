@@ -73,7 +73,7 @@ function generateProblem(level: MathLevel): MathProblem {
 }
 
 const OPTION_COLORS = ['pink', 'orange', 'green', 'purple'] as const;
-const TOTAL_TIME = 60;
+const TOTAL_TIME = 90;
 
 export const MathDashGame: React.FC = () => {
   const {
@@ -83,7 +83,7 @@ export const MathDashGame: React.FC = () => {
     recordGamePlay,
     setRoute,
   } = useKidStore();
-  const { playCorrect, playWrong, playClick } = useSoundEffects();
+  const { playCorrect, playWrong, playStart } = useSoundEffects();
   const queryClient = useQueryClient();
 
   const [level, setLevel] = useState<MathLevel>(
@@ -107,8 +107,11 @@ export const MathDashGame: React.FC = () => {
 
   const scoreRef = useRef(0);
   const correctRef = useRef(0);
+  const timeLeftRef = useRef(TOTAL_TIME);
+  const nextQuestionTimer = useRef<number | undefined>(undefined);
 
   const finishGame = useCallback(() => {
+    window.clearTimeout(nextQuestionTimer.current);
     setIsPlaying(false);
     const finalScore = scoreRef.current;
     const totalCorrect = correctRef.current;
@@ -149,7 +152,9 @@ export const MathDashGame: React.FC = () => {
   ]);
 
   const startGame = (selectedLevel: MathLevel = level) => {
-    playClick();
+    playStart();
+    window.clearTimeout(nextQuestionTimer.current);
+    timeLeftRef.current = TOTAL_TIME;
     setLevel(selectedLevel);
     scoreRef.current = 0;
     correctRef.current = 0;
@@ -166,20 +171,20 @@ export const MathDashGame: React.FC = () => {
   useEffect(() => {
     if (!isPlaying) return;
     const id = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(id);
-          finishGame();
-          return 0;
-        }
-        return prev - 1;
-      });
+      timeLeftRef.current -= 1;
+      setTimeLeft(timeLeftRef.current);
+      if (timeLeftRef.current === 0) {
+        window.clearInterval(id);
+        finishGame();
+      }
     }, 1000);
     return () => window.clearInterval(id);
   }, [isPlaying, finishGame]);
 
+  useEffect(() => () => window.clearTimeout(nextQuestionTimer.current), []);
+
   const handleAnswer = (chosen: number) => {
-    if (!isPlaying) return;
+    if (!isPlaying || feedback) return;
     if (chosen === problem.answer) {
       playCorrect();
       const nextStreak = streak + 1;
@@ -196,10 +201,10 @@ export const MathDashGame: React.FC = () => {
       setFeedback('wrong');
     }
 
-    setTimeout(() => {
+    nextQuestionTimer.current = window.setTimeout(() => {
       setFeedback(null);
       setProblem(generateProblem(level));
-    }, 240);
+    }, 1600);
   };
 
   const progressPct = (timeLeft / TOTAL_TIME) * 100;
@@ -215,14 +220,14 @@ export const MathDashGame: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800">
-            🧮 Toán Học Kẹo Ngọt
+            🧮 Toán học kẹo ngọt
           </h1>
           <p className="text-sm sm:text-base font-bold text-slate-500">
-            Tính nhẩm thật nhanh trong 60 giây để thắp sáng chuỗi Streak!
+            Bé có {TOTAL_TIME} giây để chọn đáp án.
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className={isPlaying ? 'hidden sm:flex gap-2' : 'flex gap-2'}>
           <ToyButton
             size="sm"
             color={level === 'grade12' ? 'pink' : 'white'}
@@ -249,7 +254,7 @@ export const MathDashGame: React.FC = () => {
       {/* Main Card */}
       <div className="rounded-3xl bg-white p-4 sm:p-8 shadow-xl border-4 border-pink-200">
         {!isPlaying && !victory.open ? (
-          <div className="py-8 sm:py-10 text-center">
+          <div className="py-4 sm:py-10 text-center">
             <div className="text-6xl sm:text-7xl mb-3">🧮🍭</div>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-800">
               {level === 'grade12'
@@ -257,15 +262,16 @@ export const MathDashGame: React.FC = () => {
                 : 'Lớp 3 – 5 (+ − × ÷ ≤ 100)'}
             </h2>
             <p className="mt-2 mb-6 text-sm sm:text-base font-bold text-slate-500">
-              Trả lời đúng 3 câu liên tiếp để kích hoạt ngọn lửa Streak thưởng thêm điểm!
+              Đúng 3 câu liên tiếp để nhận thêm điểm.
             </p>
             <ToyButton
               size="xl"
               color="pink"
               onClick={() => startGame(level)}
+              silent
             >
               <Play className="h-6 w-6 fill-current" />
-              BẮT ĐẦU TÍNH NHẨM!
+              Bắt đầu
             </ToyButton>
           </div>
         ) : (
@@ -301,7 +307,7 @@ export const MathDashGame: React.FC = () => {
                     streak >= 3 ? 'fill-yellow-300 text-yellow-200' : '',
                   ].join(' ')}
                 />
-                Streak {streak}
+                Chuỗi {streak}
               </motion.div>
             </div>
 
@@ -336,7 +342,7 @@ export const MathDashGame: React.FC = () => {
                     : 'bg-pink-50/70 border-pink-200 text-slate-800',
               ].join(' ')}
             >
-              {problem.expression}
+              {feedback ? problem.expression.replace('?', String(problem.answer)) : problem.expression}
             </motion.div>
 
             {/* 4 Big 3D Touch Options */}
@@ -348,6 +354,7 @@ export const MathDashGame: React.FC = () => {
                   color={OPTION_COLORS[i]}
                   onClick={() => handleAnswer(opt)}
                   silent
+                  disabled={feedback !== null}
                   className="!py-4 sm:!py-6 !text-2xl sm:!text-3xl"
                 >
                   {opt}
@@ -368,7 +375,7 @@ export const MathDashGame: React.FC = () => {
       <VictoryModal
         isOpen={victory.open}
         title="Công Chúa Toán Học!"
-        subtitle={`Bé Xoài đã giải đúng ${victory.correct} phép tính trong 60 giây!`}
+        subtitle={`Bé Xoài đã giải đúng ${victory.correct} phép tính trong ${TOTAL_TIME} giây!`}
         emoji="🧮"
         score={victory.score}
         starsEarned={victory.stars}

@@ -1,105 +1,57 @@
 import { useCallback } from 'react';
 import { useKidStore } from '../store/useKidStore';
-
-let sharedAudioCtx: AudioContext | null = null;
-
-function getAudioContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  if (!sharedAudioCtx) {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext;
-    if (AudioCtx) {
-      sharedAudioCtx = new AudioCtx();
-    }
-  }
-  if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
-    sharedAudioCtx.resume().catch(() => {});
-  }
-  return sharedAudioCtx;
-}
+import { playWhenReady, type SoundClip } from '../services/audio';
 
 export type ToyInstrument = 'piano' | 'cat' | 'duck' | 'bell';
 
+interface Tone {
+  hz: number;
+  to?: number;
+  at?: number;
+  length: number;
+  volume?: number;
+  wave?: OscillatorType;
+}
+
+function playTones(clip: SoundClip, notes: Tone[], rate = 1) {
+  playWhenReady(clip, (ctx, out) => {
+    for (const { hz, to, at = 0, length, volume = 0.16, wave = 'sine' } of notes) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = ctx.currentTime + at;
+      osc.type = wave;
+      osc.frequency.setValueAtTime(hz, start);
+      if (to) osc.frequency.exponentialRampToValueAtTime(to, start + length);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(volume, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + length);
+      osc.connect(gain).connect(out);
+      osc.start(start);
+      osc.stop(start + length + 0.01);
+    }
+  }, rate);
+}
+
 export function useSoundEffects() {
-  const soundEnabled = useKidStore((s) => s.soundEnabled);
+  const playClick = useCallback(() => playTones('click', [
+    { hz: 510, to: 690, length: 0.15 },
+  ]), []);
 
-  const playClick = useCallback(() => {
-    if (!soundEnabled) return;
-    const ctx = getAudioContext();
-    if (!ctx) return;
+  const playStart = useCallback(() => playTones('start', [
+    { hz: 392, length: 0.24, wave: 'triangle' },
+    { hz: 523.25, at: 0.18, length: 0.38, wave: 'triangle' },
+  ]), []);
 
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(540, now);
-    osc.frequency.exponentialRampToValueAtTime(820, now + 0.06);
+  const playPop = useCallback((pitch = 1) => playTones('pop', [
+    { hz: 350 * pitch, to: 770 * pitch, length: 0.18, volume: 0.22 },
+  ], pitch), []);
 
-    gain.gain.setValueAtTime(0.15, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+  const playSparkle = useCallback(() => playTones('sparkle',
+    [784, 988, 1175, 1568].map((hz, i) => ({ hz, at: i * 0.08, length: 0.26, volume: 0.12 }))
+  ), []);
 
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.08);
-  }, [soundEnabled]);
-
-  const playPop = useCallback(
-    (pitchMultiplier = 1) => {
-      if (!soundEnabled) return;
-      const ctx = getAudioContext();
-      if (!ctx) return;
-
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      const base = 360 * pitchMultiplier;
-      osc.frequency.setValueAtTime(base, now);
-      osc.frequency.exponentialRampToValueAtTime(base * 2.4, now + 0.09);
-
-      gain.gain.setValueAtTime(0.22, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.12);
-    },
-    [soundEnabled]
-  );
-
-  const playSparkle = useCallback(() => {
-    if (!soundEnabled) return;
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const notes = [1046.5, 1318.5, 1567.98, 1975.53, 2093.0];
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      const t = now + i * 0.045;
-      osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.12, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.24);
-    });
-  }, [soundEnabled]);
-
-  const playNote = useCallback(
-    (freq: number, instrument: ToyInstrument = 'piano') => {
-      if (!soundEnabled) return;
-      const ctx = getAudioContext();
-      if (!ctx) return;
-
+  const playNote = useCallback((freq: number, instrument: ToyInstrument = 'piano') => {
+    playWhenReady(instrument, (ctx, out) => {
       const now = ctx.currentTime;
 
       if (instrument === 'cat') {
@@ -125,7 +77,7 @@ export function useSoundEffects() {
 
         osc.connect(filter);
         filter.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(out);
         osc.start(now);
         osc.stop(now + 0.44);
         return;
@@ -151,7 +103,7 @@ export function useSoundEffects() {
 
         osc.connect(filter);
         filter.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(out);
         osc.start(now);
         osc.stop(now + 0.26);
         return;
@@ -168,7 +120,7 @@ export function useSoundEffects() {
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
 
           osc.connect(gain);
-          gain.connect(ctx.destination);
+          gain.connect(out);
           osc.start(now);
           osc.stop(now + 0.68);
         });
@@ -195,137 +147,48 @@ export function useSoundEffects() {
       osc.connect(gain);
       osc2.connect(overtoneGain);
       overtoneGain.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
 
       osc.start(now);
       osc2.start(now);
       osc.stop(now + 0.52);
       osc2.stop(now + 0.28);
-    },
-    [soundEnabled]
-  );
+    }, freq / 523.25);
+  }, []);
 
-  const playWheelTick = useCallback(() => {
-    if (!soundEnabled) return;
-    const ctx = getAudioContext();
-    if (!ctx) return;
+  const playWheelTick = useCallback(() => playTones('tick', [
+    { hz: 680, to: 350, length: 0.07, volume: 0.12, wave: 'triangle' },
+  ]), []);
 
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(900, now);
-    osc.frequency.exponentialRampToValueAtTime(300, now + 0.035);
+  const playCorrect = useCallback(() => playTones('correct', [
+    { hz: 523.25, length: 0.22 },
+    { hz: 659.25, at: 0.12, length: 0.24 },
+    { hz: 784, at: 0.24, length: 0.32 },
+  ]), []);
 
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+  const playWrong = useCallback(() => playTones('wrong', [
+    { hz: 349, length: 0.19, wave: 'triangle' },
+    { hz: 294, at: 0.16, length: 0.25, wave: 'triangle' },
+  ]), []);
 
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.04);
-  }, [soundEnabled]);
+  const playWin = useCallback(() => playTones('win',
+    [523.25, 659.25, 784, 1046.5].map((hz, i) => ({
+      hz, at: i * 0.15, length: i === 3 ? 0.48 : 0.23, wave: 'triangle',
+    }))
+  ), []);
 
-  const playCorrect = useCallback(() => {
-    if (!soundEnabled) return;
-    const ctx = getAudioContext();
-    if (!ctx) return;
+  const speakVietnamese = useCallback((text: string) => {
+    if (!useKidStore.getState().soundEnabled || document.hidden || !window.speechSynthesis) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'vi-VN';
+      utterance.rate = 0.88;
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      // Some embedded browsers expose speech synthesis without a speech engine.
+    }
+  }, []);
 
-    const now = ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      const t = now + i * 0.07;
-      osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.15, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.21);
-    });
-  }, [soundEnabled]);
-
-  const playWrong = useCallback(() => {
-    if (!soundEnabled) return;
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(220, now);
-    osc.frequency.linearRampToValueAtTime(145, now + 0.22);
-
-    gain.gain.setValueAtTime(0.11, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.25);
-  }, [soundEnabled]);
-
-  const playWin = useCallback(() => {
-    if (!soundEnabled) return;
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const melody = [
-      { freq: 523.25, start: 0, dur: 0.12 },
-      { freq: 659.25, start: 0.11, dur: 0.12 },
-      { freq: 783.99, start: 0.22, dur: 0.12 },
-      { freq: 1046.5, start: 0.34, dur: 0.42 },
-    ];
-
-    melody.forEach((n) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      const t = now + n.start;
-      osc.frequency.setValueAtTime(n.freq, t);
-      gain.gain.setValueAtTime(0.2, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + n.dur);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + n.dur + 0.02);
-    });
-  }, [soundEnabled]);
-
-  const speakVietnamese = useCallback(
-    (text: string) => {
-      if (!soundEnabled || typeof window === 'undefined') return;
-      if (!('speechSynthesis' in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'vi-VN';
-        utter.rate = 0.95;
-        utter.pitch = 1.2;
-        window.speechSynthesis.speak(utter);
-      } catch {
-        // ignore speech synthesis errors on unsupported browsers
-      }
-    },
-    [soundEnabled]
-  );
-
-  return {
-    playClick,
-    playPop,
-    playSparkle,
-    playNote,
-    playWheelTick,
-    playCorrect,
-    playWrong,
-    playWin,
-    speakVietnamese,
-  };
+  return { playClick, playStart, playPop, playSparkle, playNote, playWheelTick, playCorrect, playWrong, playWin, speakVietnamese };
 }

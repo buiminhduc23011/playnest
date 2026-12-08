@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Flame, RotateCcw, Sparkles } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -51,7 +51,7 @@ const DIFFICULTIES: Record<
   easy: {
     label: 'Dễ (3×4)',
     pairs: 6,
-    colsClass: 'grid-cols-3 sm:grid-cols-4',
+    colsClass: 'grid-cols-4',
     baseStars: 15,
   },
   medium: {
@@ -63,7 +63,7 @@ const DIFFICULTIES: Record<
   hard: {
     label: 'Khó (4×5)',
     pairs: 10,
-    colsClass: 'grid-cols-4 sm:grid-cols-5',
+    colsClass: 'grid-cols-5',
     baseStars: 35,
   },
 };
@@ -84,6 +84,7 @@ export const MemoryMatchGame: React.FC = () => {
   const [cards, setCards] = useState<CardItem[]>([]);
   const [flippedIndices, setFlippedIndices] = useState<number[]>([]);
   const [isLocked, setIsLocked] = useState(false);
+  const flipTimer = useRef<number | undefined>(undefined);
 
   const [moves, setMoves] = useState(0);
   const [combo, setCombo] = useState(0);
@@ -96,6 +97,7 @@ export const MemoryMatchGame: React.FC = () => {
   }>({ open: false, score: 0, stars: 0 });
 
   const initGame = useCallback((diff: Difficulty, th: ThemeKey) => {
+    window.clearTimeout(flipTimer.current);
     const pairCount = DIFFICULTIES[diff].pairs;
     const pool = THEMES[th].items.slice(0, pairCount);
     const deck = [...pool, ...pool]
@@ -119,6 +121,7 @@ export const MemoryMatchGame: React.FC = () => {
 
   useEffect(() => {
     initGame(difficulty, theme);
+    return () => window.clearTimeout(flipTimer.current);
   }, [difficulty, theme, initGame]);
 
   const handleCardClick = (index: number) => {
@@ -149,7 +152,7 @@ export const MemoryMatchGame: React.FC = () => {
         const gained = 100 + nextCombo * 25;
         const nextScore = score + gained;
 
-        setTimeout(() => {
+        flipTimer.current = window.setTimeout(() => {
           playCorrect();
           const matchedDeck = updated.map((c, i) =>
             i === firstIdx || i === secondIdx ? { ...c, isMatched: true } : c
@@ -197,9 +200,9 @@ export const MemoryMatchGame: React.FC = () => {
                 });
             }
           }
-        }, 300);
+        }, 520);
       } else {
-        setTimeout(() => {
+        flipTimer.current = window.setTimeout(() => {
           playWrong();
           setCards((prev) =>
             prev.map((c, i) =>
@@ -209,7 +212,7 @@ export const MemoryMatchGame: React.FC = () => {
           setCombo(0);
           setFlippedIndices([]);
           setIsLocked(false);
-        }, 760);
+        }, 1800);
       }
     }
   };
@@ -219,10 +222,10 @@ export const MemoryMatchGame: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800">
-            🃏 Lật Thẻ Trí Nhớ
+            🃏 Lật thẻ trí nhớ
           </h1>
           <p className="text-sm sm:text-base font-bold text-slate-500">
-            Tìm các cặp hình giống nhau với ít lượt lật nhất nhé!
+            Chạm hai thẻ để tìm hình giống nhau.
           </p>
         </div>
 
@@ -237,7 +240,15 @@ export const MemoryMatchGame: React.FC = () => {
       </div>
 
       {/* Responsive Controls */}
-      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-3xl bg-white p-3 sm:p-4 shadow-md border-2 border-pink-100">
+      <div className="mb-3 flex gap-2 lg:hidden">
+        <select className="game-select" aria-label="Độ khó" value={difficulty} onChange={e => setDifficulty(e.target.value as Difficulty)}>
+          {Object.entries(DIFFICULTIES).map(([d, value]) => <option key={d} value={d}>{value.label}</option>)}
+        </select>
+        <select className="game-select" aria-label="Chủ đề thẻ" value={theme} onChange={e => setTheme(e.target.value as ThemeKey)}>
+          {Object.entries(THEMES).map(([t, value]) => <option key={t} value={t}>{value.icon} {value.label}</option>)}
+        </select>
+      </div>
+      <div className="mb-4 hidden lg:flex lg:flex-wrap items-center justify-between gap-2.5 rounded-3xl bg-white p-4 shadow-md border-2 border-pink-100">
         <div className="flex gap-2 overflow-x-auto no-scrollbar">
           {(Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => (
             <ToyButton
@@ -302,16 +313,19 @@ export const MemoryMatchGame: React.FC = () => {
       {/* Board */}
       <div
         className={[
-          'grid gap-2 sm:gap-3.5 mx-auto max-w-xl sm:max-w-2xl',
+          'grid gap-1.5 sm:gap-3.5 mx-auto max-w-[clamp(260px,calc(100dvh-318px),42rem)]',
           DIFFICULTIES[difficulty].colsClass,
         ].join(' ')}
       >
         {cards.map((card, idx) => {
           const revealed = card.isFlipped || card.isMatched;
           return (
-            <div
+            <button
               key={card.uid}
-              onPointerDown={() => handleCardClick(idx)}
+              type="button"
+              aria-label={`Thẻ ${idx + 1}${revealed ? ': ' + card.emoji : ''}`}
+              aria-pressed={revealed}
+              onClick={() => handleCardClick(idx)}
               className="perspective-1000 aspect-square cursor-pointer select-none"
             >
               <motion.div
@@ -336,7 +350,7 @@ export const MemoryMatchGame: React.FC = () => {
                   <span className="text-3xl sm:text-5xl">{card.emoji}</span>
                 </div>
               </motion.div>
-            </div>
+            </button>
           );
         })}
       </div>

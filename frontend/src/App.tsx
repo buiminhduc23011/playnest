@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'framer-motion';
+import { MotionConfig } from 'framer-motion';
 import { api } from './services/api';
-import { DEFAULT_BE_XOAI_PROFILE, useKidStore } from './store/useKidStore';
+import { bindGameAudio } from './services/audio';
+import { DEFAULT_BE_XOAI_PROFILE, readLocationRoute, useKidStore } from './store/useKidStore';
 import { Navbar } from './components/layout/Navbar';
-import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { ProfileSelector } from './components/layout/ProfileSelector';
-import { HomeHub } from './pages/HomeHub';
+import { HomeHub, type CategoryFilter } from './pages/HomeHub';
 import { ShopPage } from './pages/ShopPage';
 import { BadgesPage } from './pages/BadgesPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
@@ -22,6 +22,34 @@ import { MagicCanvasGame } from './games/magic-canvas/MagicCanvasGame';
 export function App() {
   const { activeProfile, setActiveProfile, currentRoute } = useKidStore();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [filter, setFilter] = useState<CategoryFilter>('all');
+  const homeScroll = useRef(0);
+  const inGame = !['home', 'badges', 'shop', 'leaderboard'].includes(currentRoute);
+  useEffect(bindGameAudio, []);
+
+  useEffect(() => {
+    const restoreRoute = () => {
+      setProfileModalOpen(false);
+      useKidStore.setState({ currentRoute: readLocationRoute() });
+    };
+    const scrollMode = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    window.addEventListener('hashchange', restoreRoute);
+    return () => {
+      window.history.scrollRestoration = scrollMode;
+      window.removeEventListener('hashchange', restoreRoute);
+    };
+  }, []);
+
+  useLayoutEffect(() => useKidStore.subscribe((next, prev) => {
+    if (prev.currentRoute === 'home' && next.currentRoute !== 'home') {
+      homeScroll.current = window.scrollY;
+    }
+  }), []);
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, currentRoute === 'home' ? homeScroll.current : 0);
+  }, [currentRoute]);
 
   const { data: profiles = [], isError } = useQuery({
     queryKey: ['profiles'],
@@ -86,44 +114,28 @@ export function App() {
       case 'leaderboard':
         return <LeaderboardPage />;
       default:
-        return <HomeHub />;
+        return <HomeHub filter={filter} onFilter={setFilter} />;
     }
   };
 
   return (
-    <div className="min-h-dvh bg-toy-dots pb-24 md:pb-12">
-      <Navbar onOpenProfileSelector={() => setProfileModalOpen(true)} />
+    <MotionConfig reducedMotion="user">
+      <div className="play-app" data-in-game={inGame}>
+        <Navbar onOpenProfileSelector={() => setProfileModalOpen(true)} />
 
-      {isError && (
-        <div className="mx-auto mt-2.5 max-w-4xl px-3 sm:px-4">
-          <div className="rounded-2xl bg-amber-50/95 border-2 border-amber-200 px-3.5 py-2 text-center text-xs sm:text-sm font-extrabold text-amber-800">
-            ✨ Đang chơi ở chế độ Ngoại tuyến cho Bé Xoài (Sao vẫn được lưu trên thiết bị này!).
-          </div>
-        </div>
-      )}
+        <main key={currentRoute}>{renderContent()}</main>
 
-      <main>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentRoute}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.18 }}
-          >
-            {renderContent()}
-          </motion.div>
-        </AnimatePresence>
-      </main>
+        {isError && (
+          <p className="offline-note">Đang chơi ngoại tuyến · Sao được lưu trên máy này.</p>
+        )}
 
-      <MobileBottomNav />
-
-      <ProfileSelector
-        isOpen={profileModalOpen}
-        onClose={() => setProfileModalOpen(false)}
-        profiles={profiles}
-      />
-    </div>
+        <ProfileSelector
+          isOpen={profileModalOpen}
+          onClose={() => setProfileModalOpen(false)}
+          profiles={profiles}
+        />
+      </div>
+    </MotionConfig>
   );
 }
 
