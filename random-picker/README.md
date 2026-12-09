@@ -22,9 +22,9 @@ npm run lint      # oxlint
 
 ## Tính năng
 
-- Lật 1–5 thẻ cùng lúc, hiệu ứng 3D `rotateY(180deg)` với stagger 150ms.
-- Hiệu ứng hồi hộp khi quay: aura, shimmer, thẻ bay nhẹ, confetti khi hoàn tất.
-- Âm thanh tổng hợp bằng Web Audio (tick/thump tăng dần + hợp âm chiến thắng), có nút tắt và ghi nhớ trạng thái.
+- Lật 1–5 thẻ cùng lúc với 4 chế độ kịch tính: **Nhanh gọn**, **Hồi hộp**, **Cực kịch tính** và **Tự tay mở từng thẻ** (hoặc nhấn phím `Space` để quay / mở thẻ tiếp theo).
+- Hiệu ứng sân khấu & thẻ 3D: spotlight làm tối nền, nhá tên roulette tốc độ cao trên mặt úp, khóa mục tiêu, rung tích tụ năng lượng + viền sáng trước khi lật, sóng xung kích & pháo giấy riêng cho từng thẻ cùng pháo hoa tổng kết.
+- **Nhạc nền Gameshow (BGM) & Hiệu ứng âm thanh (SFX)** tổng hợp hoàn toàn bằng Web Audio API (nhịp tim trầm, arpeggio bí ẩn kiểu gameshow, trống snare dồn, riser căng thẳng, tiếng lật bài và fanfare chiến thắng), bật/tắt độc lập và tự động lưu trạng thái.
 - Mobile: thẻ tự thu gọn, thanh điều khiển cố định ở đáy để không phải cuộn.
 - Fisher-Yates Shuffle + `crypto.getRandomValues`, không lệch modulo.
 - Danh sách 50 tên tiếng Việt mẫu ở lần mở đầu tiên.

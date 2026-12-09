@@ -1,3 +1,13 @@
+export type SuspenseMode = 'fast' | 'suspense' | 'dramatic' | 'manual'
+
+export type DrawPhase =
+  | 'idle'
+  | 'shuffling'
+  | 'locking'
+  | 'revealing'
+  | 'awaiting-manual'
+  | 'revealed'
+
 export interface DrawRound {
   id: string
   drawnAt: number
@@ -16,6 +26,9 @@ export interface StageCard {
   id: string
   name: string
   flipped: boolean
+  charging: boolean
+  locked: boolean
+  justRevealed: boolean
   delay: number
 }
 
@@ -33,4 +46,6 @@ export interface PersistedAppState {
   cardCount: number
   excludePicked: boolean
   soundEnabled: boolean
+  bgmEnabled: boolean
+  suspenseMode: SuspenseMode
 }

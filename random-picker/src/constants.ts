@@ -1,6 +1,44 @@
+import type { SuspenseMode } from './types'
+
 export const CARD_COUNT_OPTIONS = [1, 2, 3, 4, 5] as const
 
 export const DEFAULT_CARD_COUNT = 3
+
+export const DEFAULT_SUSPENSE_MODE: SuspenseMode = 'suspense'
+
+export interface SuspenseModeOption {
+  value: SuspenseMode
+  label: string
+  shortLabel: string
+  description: string
+}
+
+export const SUSPENSE_MODE_OPTIONS: readonly SuspenseModeOption[] = [
+  {
+    value: 'fast',
+    label: 'Nhanh gọn',
+    shortLabel: 'Nhanh',
+    description: 'Xáo nhanh và lật liên tiếp (~1.5s)',
+  },
+  {
+    value: 'suspense',
+    label: 'Hồi hộp',
+    shortLabel: 'Hồi hộp',
+    description: 'Xáo tên, trống dồn và lật từng thẻ',
+  },
+  {
+    value: 'dramatic',
+    label: 'Cực kịch tính',
+    shortLabel: 'Kịch tính',
+    description: 'Nhịp tim dồn dập, nhá tên & spotlight',
+  },
+  {
+    value: 'manual',
+    label: 'Tự tay mở',
+    shortLabel: 'Tự mở',
+    description: 'Khóa kết quả rồi bấm mở từng thẻ',
+  },
+] as const
 
 export const STORAGE_KEYS = {
   state: 'random-picker.state.v1',

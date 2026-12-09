@@ -1,11 +1,18 @@
 import {
   CARD_COUNT_OPTIONS,
   DEFAULT_CARD_COUNT,
+  DEFAULT_SUSPENSE_MODE,
   SAMPLE_NAMES,
   SAMPLE_PRESET_NAME,
   STORAGE_KEYS,
+  SUSPENSE_MODE_OPTIONS,
 } from '../constants'
-import type { DrawRound, PersistedAppState, Preset } from '../types'
+import type {
+  DrawRound,
+  PersistedAppState,
+  Preset,
+  SuspenseMode,
+} from '../types'
 import { createId } from './id'
 import { normalizeName } from './parser'
 
@@ -38,6 +45,13 @@ function toRound(value: unknown): DrawRound | null {
   }
 }
 
+function isSuspenseMode(value: unknown): value is SuspenseMode {
+  return (
+    typeof value === 'string' &&
+    SUSPENSE_MODE_OPTIONS.some((option) => option.value === value)
+  )
+}
+
 export function createDefaultState(): PersistedAppState {
   return {
     version: 1,
@@ -48,6 +62,8 @@ export function createDefaultState(): PersistedAppState {
     cardCount: DEFAULT_CARD_COUNT,
     excludePicked: true,
     soundEnabled: true,
+    bgmEnabled: true,
+    suspenseMode: DEFAULT_SUSPENSE_MODE,
   }
 }
 
@@ -87,6 +103,11 @@ export function loadAppState(): PersistedAppState {
         typeof parsed.excludePicked === 'boolean' ? parsed.excludePicked : true,
       soundEnabled:
         typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
+      bgmEnabled:
+        typeof parsed.bgmEnabled === 'boolean' ? parsed.bgmEnabled : true,
+      suspenseMode: isSuspenseMode(parsed.suspenseMode)
+        ? parsed.suspenseMode
+        : DEFAULT_SUSPENSE_MODE,
     }
   } catch {
     return fallback
