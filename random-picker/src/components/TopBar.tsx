@@ -4,6 +4,7 @@ import {
   History,
   Music,
   RotateCcw,
+  Settings2,
   SlidersHorizontal,
   Volume2,
   VolumeX,
@@ -19,6 +20,7 @@ interface TopBarProps {
   onReset: () => void
   onOpenHistory: () => void
   onOpenEdit: () => void
+  onOpenSettings: () => void
   onToggleSound: () => void
   onToggleBgm: () => void
 }
@@ -33,6 +35,7 @@ export function TopBar({
   onReset,
   onOpenHistory,
   onOpenEdit,
+  onOpenSettings,
   onToggleSound,
   onToggleBgm,
 }: TopBarProps) {
@@ -107,7 +110,7 @@ export function TopBar({
             }`}
           >
             <Music className="h-3.5 w-3.5 shrink-0" />
-            <span>Nhạc nền</span>
+            <span className="hidden min-[480px]:inline">Nhạc nền</span>
             {bgmEnabled ? (
               <span className="ml-0.5 inline-flex h-3 items-end gap-0.5 text-amber-600" aria-hidden="true">
                 <span className="eq-bar" style={{ animationDelay: '0ms' }} />
@@ -135,6 +138,18 @@ export function TopBar({
               <VolumeX className="h-3.5 w-3.5 shrink-0" />
             )}
             <span className="hidden min-[400px]:inline">Hiệu ứng</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            disabled={isLocked}
+            aria-label="Cài đặt"
+            title={isLocked ? 'Đang lật thẻ, vui lòng chờ' : 'Cài đặt nhịp độ và âm thanh'}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-600 shadow-2xs transition hover:border-blue-300 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
+          >
+            <Settings2 className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden sm:inline">Cài đặt</span>
           </button>
 
           <button

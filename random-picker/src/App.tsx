@@ -3,6 +3,7 @@ import { BottomControls } from './components/BottomControls'
 import { CardStage } from './components/CardStage'
 import { EditListModal } from './components/EditListModal'
 import { HistoryDrawer } from './components/HistoryDrawer'
+import { SettingsModal } from './components/SettingsModal'
 import { TopBar } from './components/TopBar'
 import { DEFAULT_CARD_COUNT, DEFAULT_SUSPENSE_MODE } from './constants'
 import type {
@@ -120,6 +121,7 @@ function App() {
 
   const [editOpen, setEditOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const timersRef = useRef<number[]>([])
   const busyRef = useRef(false)
@@ -271,7 +273,7 @@ function App() {
   }, [presets])
 
   useEffect(() => {
-    if (!editOpen && !historyOpen) return
+    if (!editOpen && !historyOpen && !settingsOpen) return
 
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -279,7 +281,7 @@ function App() {
     return () => {
       document.body.style.overflow = previousOverflow
     }
-  }, [editOpen, historyOpen])
+  }, [editOpen, historyOpen, settingsOpen])
 
   /** Ghi nhận hoàn tất lượt quay, bắn pháo hoa & fanfare */
   const finalizeRound = useCallback((drawnNames: string[]) => {
@@ -634,6 +636,12 @@ function App() {
     setEditOpen(true)
   }
 
+  const handleOpenSettings = () => {
+    if (isLocked) return
+    spinAudio.playClick()
+    setSettingsOpen(true)
+  }
+
   const handleToggleSound = () => {
     spinAudio.unlock()
     setSoundEnabled((current) => !current)
@@ -714,6 +722,7 @@ function App() {
         onReset={handleReset}
         onOpenHistory={() => setHistoryOpen(true)}
         onOpenEdit={handleOpenEdit}
+        onOpenSettings={handleOpenSettings}
         onToggleSound={handleToggleSound}
         onToggleBgm={handleToggleBgm}
       />
@@ -744,7 +753,6 @@ function App() {
         cardCount={cardCount}
         onCardCountChange={handleCardCountChange}
         suspenseMode={suspenseMode}
-        onSuspenseModeChange={handleSuspenseModeChange}
         excludePicked={excludePicked}
         onExcludePickedChange={handleExcludePickedChange}
         phase={phase}
@@ -754,6 +762,18 @@ function App() {
         notice={notice}
         onSpin={handleSpin}
         onFlipNextManual={handleFlipNextManual}
+      />
+
+      <SettingsModal
+        open={settingsOpen}
+        suspenseMode={suspenseMode}
+        soundEnabled={soundEnabled}
+        bgmEnabled={bgmEnabled}
+        isLocked={isLocked}
+        onClose={() => setSettingsOpen(false)}
+        onSuspenseModeChange={handleSuspenseModeChange}
+        onToggleSound={handleToggleSound}
+        onToggleBgm={handleToggleBgm}
       />
 
       <EditListModal
