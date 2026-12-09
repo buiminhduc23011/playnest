@@ -1,0 +1,228 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Roboto", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --color-primary: #2563eb;
+  --color-success: #16a34a;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply min-h-dvh bg-zinc-100 font-sans text-slate-900 antialiased;
+  }
+
+  button,
+  select,
+  input,
+  textarea {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(37, 99, 235, 0.8);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- 3D flip card ---------- */
+.flip-scene {
+  perspective: 1400px;
+}
+
+.flip-inner {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 700ms cubic-bezier(0.2, 0.75, 0.2, 1);
+  will-change: transform;
+}
+
+.flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-face-back {
+  transform: rotateY(180deg);
+}
+
+.card-front-pattern {
+  background-color: #ffffff;
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgba(15, 23, 42, 0.08) 1px,
+    transparent 0
+  );
+  background-size: 18px 18px;
+}
+
+/* ---------- suspense effects ---------- */
+.stage-aura {
+  position: absolute;
+  inset: -6% -4%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(37, 99, 235, 0.22),
+    rgba(37, 99, 235, 0.07) 42%,
+    transparent 70%
+  );
+  filter: blur(18px);
+  animation: stage-aura-pulse 1.5s ease-in-out infinite;
+}
+
+.stage-spinning .flip-scene {
+  animation: card-breathe 880ms ease-in-out infinite;
+}
+
+.stage-spinning .card-front-pattern::after {
+  content: "";
+  position: absolute;
+  inset: -35% -45%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(37, 99, 235, 0.16) 49%,
+    rgba(255, 255, 255, 0.55) 52%,
+    transparent 64%
+  );
+  transform: translateX(-55%);
+  animation: card-shimmer 1.15s ease-in-out infinite;
+}
+
+@keyframes stage-aura-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes card-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes card-shimmer {
+  from {
+    transform: translateX(-55%);
+  }
+  to {
+    transform: translateX(55%);
+  }
+}
+
+/* ---------- presentation backdrop ---------- */
+.stage-dots {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgba(15, 23, 42, 0.055) 1px,
+    transparent 0
+  );
+  background-size: 24px 24px;
+  mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
+}
+
+/* ---------- overlays ---------- */
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-overlay-in {
+  animation: overlay-in 180ms ease-out both;
+}
+
+.animate-modal-in {
+  animation: modal-in 220ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+
+.animate-drawer-in {
+  animation: drawer-in 260ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+
+/* ---------- misc ---------- */
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.thin-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #cbd5e1;
+}
+
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .animate-overlay-in,
+  .animate-modal-in,
+  .animate-drawer-in,
+  .stage-aura,
+  .stage-spinning .flip-scene,
+  .stage-spinning .card-front-pattern::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

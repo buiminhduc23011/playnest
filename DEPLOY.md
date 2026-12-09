@@ -1,6 +1,7 @@
 # Deploy PlayNest lên máy chủ STI
 
 Tài liệu vận hành cho bản production tại **https://playnest.dbivn.io.vn**.
+App **Bốc thăm thẻ** được tách riêng tại **https://random.dbivn.io.vn** — xem mục 8.
 
 ## 1. Tổng quan kiến trúc
 
@@ -162,3 +163,112 @@ Máy chủ không có `cert.pem` của Cloudflare nên **không** dùng được
 - CORS backend đang `SetIsOriginAllowed(_ => true)` — nên siết lại theo domain thật khi public rộng rãi.
 - Port nội bộ: `5191` (Kestrel), `5192` (Caddy PlayNest). Chỉ cloudflared truy cập.
 - Mật khẩu SSH không lưu trong repo; script đọc từ biến môi trường `STI_PASS`.
+
+## 8. App Bốc thăm thẻ (random.dbivn.io.vn)
+
+App **Bốc thăm may mắn** là một SPA tĩnh, tách hoàn toàn khỏi PlayNest, không cần backend và không đụng tới SQLite/service `PlayNestApi`.
+
+```
+Internet
+  │  HTTPS (Cloudflare proxy + TLS)
+  ▼
+Cloudflare Tunnel (AirDeskTunnel)
+  │  ingress: random.dbivn.io.vn → http://127.0.0.1:5193
+  ▼
+Caddy (:5193)
+  └── file_server  C:\RandomPicker\web  (React SPA, fallback index.html)
+```
+
+| Thành phần | Vị trí |
+|---|---|
+| Source | `random-picker/` |
+| Build | `random-picker/dist` |
+| Frontend production | `C:\RandomPicker\web` |
+| Cổng nội bộ | `5193` (chỉ Caddy/cloudflared) |
+| Tên miền | `https://random.dbivn.io.vn` |
+| Script deploy | `deploy/deploy_picker.py` |
+
+### Deploy thường ngày
+
+```powershell
+$env:STI_HOST = "100.68.171.47"
+$env:STI_USER = "STI_HCM"
+$env:STI_PASS = "<mật khẩu SSH>"
+
+python deploy\deploy_picker.py
+```
+
+Script sẽ: `npm run build` trong `random-picker/` → zip `dist` → upload → xóa/thay nội dung `C:\RandomPicker\web` → health check nội bộ và public. Không restart service PlayNest.
+
+Tùy chọn:
+
+```powershell
+python deploy\deploy_picker.py --skip-build    # dùng dist hiện có
+python deploy\deploy_picker.py --only-apply    # không build/upload, chỉ apply
+python deploy\deploy_picker.py --setup-site    # cấu hình Caddy + Cloudflared (một lần)
+```
+
+Có thể override cấu hình bằng biến môi trường: `PICKER_DOMAIN`, `PICKER_PORT`, `PICKER_REMOTE_WEB`.
+
+### Cấu hình một lần
+
+Cách nhanh (script tự backup `Caddyfile` và `config.yml`, thêm site/ingress, validate, reload/restart):
+
+```powershell
+python deploy\deploy_picker.py --setup-site
+```
+
+Hoặc thêm thủ công.
+
+**Caddyfile** (`C:\AirDesk\caddy\Caddyfile`):
+
+```
+:5193 {
+	log
+	encode zstd gzip
+	handle {
+		root * C:/RandomPicker/web
+		try_files {path} /index.html
+		file_server
+	}
+}
+```
+
+Reload:
+
+```powershell
+C:\AirDesk\caddy\caddy.exe validate --config C:\AirDesk\caddy\Caddyfile --adapter caddyfile
+C:\AirDesk\caddy\caddy.exe reload   --config C:\AirDesk\caddy\Caddyfile --adapter caddyfile
+```
+
+**Cloudflared ingress** (`C:\AirDesk\cloudflared\config.yml`), thêm trước fallback `http_status:404`:
+
+```yaml
+  - hostname: random.dbivn.io.vn
+    service: http://127.0.0.1:5193
+```
+
+```powershell
+Restart-Service AirDeskTunnel
+```
+
+**Cloudflare DNS** (dashboard → DNS → Records) — tạo thủ công nếu chưa có:
+
+| Type | Name | Target | Proxy |
+|---|---|---|---|
+| CNAME | `random` | `d4a2c57b-83e2-49bc-80c1-ff4cc4426e41.cfargotunnel.com` | Proxied |
+
+Máy chủ không có `cert.pem` của Cloudflare nên không dùng `cloudflared tunnel route dns`; DNS phải tạo qua dashboard hoặc Cloudflare API token.
+
+### Kiểm tra
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:5193/ -UseBasicParsing
+Invoke-WebRequest https://random.dbivn.io.vn/ -UseBasicParsing
+
+# nếu public lỗi 404: kiểm tra hostname trong ingress + DNS CNAME
+Get-Content C:\AirDesk\cloudflared\config.yml
+Get-Service AirDeskTunnel
+```
+
+> App lưu danh sách/lịch sử trong `localStorage` của từng trình duyệt, không lưu trên máy chủ. Deploy lại không làm mất dữ liệu người dùng.
