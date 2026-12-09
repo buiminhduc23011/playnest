@@ -14,7 +14,7 @@
   }
 
   body {
-    @apply min-h-dvh bg-slate-50 font-sans text-slate-900 antialiased;
+    @apply h-dvh overflow-hidden bg-slate-50 font-sans text-slate-900 antialiased;
   }
 
   button,
@@ -101,9 +101,16 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 1.5rem;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+}
+
+/* Emergency scroll fallback only for ultra-short split windows (<480px tall) */
+@media (max-height: 480px) {
+  .stage-main {
+    overflow-y: auto;
+    justify-content: flex-start;
+  }
 }
 
 .flip-face-back {

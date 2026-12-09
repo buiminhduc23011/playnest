@@ -703,7 +703,7 @@ function App() {
     phase === 'awaiting-manual'
 
   return (
-    <div className="app-backdrop relative flex min-h-dvh flex-col">
+    <div className="app-backdrop relative flex h-dvh max-h-dvh flex-col overflow-hidden">
       {/* Lớp tối spotlight sân khấu khi đang xáo/mở thẻ */}
       <div
         className={`stage-dimmer pointer-events-none fixed inset-0 z-10 ${
@@ -727,7 +727,7 @@ function App() {
         onToggleBgm={handleToggleBgm}
       />
 
-      <main className="relative z-20 flex flex-1 flex-col justify-center px-3 py-4 sm:px-6 sm:py-8">
+      <main className="stage-main relative z-20 flex min-h-0 flex-1 flex-col justify-center overflow-hidden px-2.5 py-1.5 sm:px-5 sm:py-2">
         <div
           className="stage-dots pointer-events-none absolute inset-0"
           aria-hidden="true"
@@ -747,8 +747,6 @@ function App() {
         </div>
       </main>
 
-      <div className="h-64 sm:hidden" aria-hidden="true" />
-
       <BottomControls
         cardCount={cardCount}
         onCardCountChange={handleCardCountChange}
@@ -762,6 +760,7 @@ function App() {
         notice={notice}
         onSpin={handleSpin}
         onFlipNextManual={handleFlipNextManual}
+        onOpenSettings={handleOpenSettings}
       />
 
       <SettingsModal
