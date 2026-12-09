@@ -5,6 +5,7 @@ import {
   Music,
   Settings2,
   Sparkles,
+  UserCheck,
   Volume2,
   X,
   Zap,
@@ -17,11 +18,13 @@ import { ToggleSwitch } from './ToggleSwitch'
 interface SettingsModalProps {
   open: boolean
   suspenseMode: SuspenseMode
+  excludePicked: boolean
   soundEnabled: boolean
   bgmEnabled: boolean
   isLocked: boolean
   onClose: () => void
   onSuspenseModeChange: (mode: SuspenseMode) => void
+  onExcludePickedChange: (checked: boolean) => void
   onToggleSound: () => void
   onToggleBgm: () => void
 }
@@ -36,11 +39,13 @@ const MODE_ICONS = {
 export function SettingsModal({
   open,
   suspenseMode,
+  excludePicked,
   soundEnabled,
   bgmEnabled,
   isLocked,
   onClose,
   onSuspenseModeChange,
+  onExcludePickedChange,
   onToggleSound,
   onToggleBgm,
 }: SettingsModalProps) {
@@ -156,6 +161,39 @@ export function SettingsModal({
                 Không thể đổi chế độ trong lúc đang quay.
               </p>
             ) : null}
+          </section>
+
+          <section className="mt-5 border-t border-slate-200 pt-4">
+            <div className="flex items-center gap-2">
+              <UserCheck className="h-4 w-4 text-emerald-600" />
+              <h3 className="text-sm font-extrabold text-slate-800">
+                Quy tắc bốc thăm
+              </h3>
+            </div>
+
+            <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200">
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                    <UserCheck className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-slate-800">
+                      Loại tên đã chọn
+                    </p>
+                    <p className="mt-0.5 text-xs font-medium text-slate-400">
+                      Tự động loại người đã trúng khỏi các lượt quay tiếp theo.
+                    </p>
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={excludePicked}
+                  disabled={isLocked}
+                  label="Loại tên đã chọn"
+                  onChange={onExcludePickedChange}
+                />
+              </div>
+            </div>
           </section>
 
           <section className="mt-5 border-t border-slate-200 pt-4">

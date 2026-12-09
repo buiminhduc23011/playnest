@@ -751,8 +751,6 @@ function App() {
         cardCount={cardCount}
         onCardCountChange={handleCardCountChange}
         suspenseMode={suspenseMode}
-        excludePicked={excludePicked}
-        onExcludePickedChange={handleExcludePickedChange}
         phase={phase}
         isLocked={isLocked}
         canSpin={remainingNames.length > 0}
@@ -760,17 +758,18 @@ function App() {
         notice={notice}
         onSpin={handleSpin}
         onFlipNextManual={handleFlipNextManual}
-        onOpenSettings={handleOpenSettings}
       />
 
       <SettingsModal
         open={settingsOpen}
         suspenseMode={suspenseMode}
+        excludePicked={excludePicked}
         soundEnabled={soundEnabled}
         bgmEnabled={bgmEnabled}
         isLocked={isLocked}
         onClose={() => setSettingsOpen(false)}
         onSuspenseModeChange={handleSuspenseModeChange}
+        onExcludePickedChange={handleExcludePickedChange}
         onToggleSound={handleToggleSound}
         onToggleBgm={handleToggleBgm}
       />
