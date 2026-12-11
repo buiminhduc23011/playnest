@@ -8,22 +8,6 @@ export interface KidProfile {
   createdAt: string;
 }
 
-export interface WheelSegment {
-  id: string;
-  label: string;
-  color: string;
-  emoji: string;
-  weight: number;
-  starReward?: number;
-}
-
-export interface WheelConfig {
-  id: string;
-  title: string;
-  segments: WheelSegment[];
-  isDefault: boolean;
-}
-
 export interface QuizQuestion {
   id: number;
   ageGroup: number;

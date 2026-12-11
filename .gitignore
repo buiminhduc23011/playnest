@@ -30,6 +30,7 @@ pnpm-debug.log*
 # ---------- Deploy ----------
 deploy/.work/
 deploy/.work-picker/
+deploy/.work-wheel/
 deploy/__pycache__/
 __pycache__/
 *.pyc

@@ -10,7 +10,7 @@ import { HomeHub, type CategoryFilter } from './pages/HomeHub';
 import { ShopPage } from './pages/ShopPage';
 import { BadgesPage } from './pages/BadgesPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
-import { LuckyWheelGame } from './games/lucky-wheel/LuckyWheelGame';
+import { LUCKY_WHEEL_URL } from './config/links';
 import { MemoryMatchGame } from './games/memory-match/MemoryMatchGame';
 import { WhackAMoleGame } from './games/whack-a-mole/WhackAMoleGame';
 import { MathDashGame } from './games/math-dash/MathDashGame';
@@ -18,6 +18,24 @@ import { KidsQuizGame } from './games/kids-quiz/KidsQuizGame';
 import { BubblePopGame } from './games/bubble-pop/BubblePopGame';
 import { AnimalPianoGame } from './games/animal-piano/AnimalPianoGame';
 import { MagicCanvasGame } from './games/magic-canvas/MagicCanvasGame';
+
+function LuckyWheelRedirect() {
+  useEffect(() => {
+    window.location.replace(LUCKY_WHEEL_URL);
+  }, []);
+
+  return (
+    <div className="mx-auto max-w-xl px-4 py-24 text-center">
+      <div className="text-5xl" aria-hidden="true">🎡</div>
+      <p className="mt-4 text-lg font-black text-slate-700">
+        Đang chuyển sang Vòng Quay May Mắn…
+      </p>
+      <a className="mt-3 inline-block text-sm font-bold text-pink-600 underline" href={LUCKY_WHEEL_URL}>
+        Mở {LUCKY_WHEEL_URL}
+      </a>
+    </div>
+  );
+}
 
 export function App() {
   const { activeProfile, setActiveProfile, currentRoute } = useKidStore();
@@ -92,7 +110,7 @@ export function App() {
   const renderContent = () => {
     switch (currentRoute) {
       case 'lucky-wheel':
-        return <LuckyWheelGame />;
+        return <LuckyWheelRedirect />;
       case 'memory-match':
         return <MemoryMatchGame />;
       case 'whack-a-mole':

@@ -3,8 +3,6 @@ import type {
   KidProfile,
   LeaderboardEntry,
   QuizQuestion,
-  WheelConfig,
-  WheelSegment,
 } from '../types';
 
 const defaultHost =
@@ -102,22 +100,6 @@ export const api = {
     request<LeaderboardEntry[]>(
       `/games/leaderboard?gameType=${encodeURIComponent(gameType)}`
     ),
-
-  // Lucky Wheel
-  getWheelConfigs: () => request<WheelConfig[]>('/wheel/configs'),
-
-  updateWheelConfig: (
-    id: string,
-    payload: {
-      title: string;
-      segments: WheelSegment[];
-      isDefault?: boolean;
-    }
-  ) =>
-    request<WheelConfig>(`/wheel/configs/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    }),
 
   // Quiz
   getQuizQuestions: (ageGroup: number, count = 10) =>

@@ -107,8 +107,8 @@ export const BadgesPage: React.FC = () => {
       desc: `Tích lũy đạt 150 Sao vàng lấp lánh (${Math.min(150, stars)}/150)`,
       gradient: 'from-yellow-100 to-amber-200 border-amber-400',
       unlocked: stars >= 150,
-      actionRoute: 'lucky-wheel',
-      actionLabel: 'Săn thêm Sao',
+      actionRoute: 'bubble-pop',
+      actionLabel: 'Chơi kiếm Sao',
     },
   ];
 

@@ -2,6 +2,7 @@
 
 Tài liệu vận hành cho bản production tại **https://playnest.dbivn.io.vn**.
 App **Bốc thăm thẻ** được tách riêng tại **https://random.dbivn.io.vn** — xem mục 8.
+App **Vòng Quay May Mắn** được tách riêng tại **https://wheel.dbivn.io.vn** — xem mục 9.
 
 ## 1. Tổng quan kiến trúc
 
@@ -95,7 +96,7 @@ Copy-Item C:\PlayNest\api\tinyarcade.db* C:\PlayNest\backup\ -Force
 
 ## 4. Caddyfile (phần PlayNest)
 
-`C:\AirDesk\caddy\Caddyfile` chứa 2 site: `:5190` (AirDesk) và `:5192` (PlayNest).
+`C:\AirDesk\caddy\Caddyfile` chứa các site: `:5190` (AirDesk), `:5192` (PlayNest), `:5193` (random-picker), `:5194` (diagram-sti) và `:5196` (lucky-wheel).
 
 ```
 :5192 {
@@ -161,7 +162,7 @@ Máy chủ không có `cert.pem` của Cloudflare nên **không** dùng được
 ## 7. Ghi chú
 
 - CORS backend đang `SetIsOriginAllowed(_ => true)` — nên siết lại theo domain thật khi public rộng rãi.
-- Port nội bộ: `5191` (Kestrel), `5192` (Caddy PlayNest). Chỉ cloudflared truy cập.
+- Port nội bộ: `5191` (Kestrel), `5192` (Caddy PlayNest), `5193` (random-picker), `5194` (diagram-sti), `5196` (lucky-wheel). Chỉ cloudflared truy cập.
 - Mật khẩu SSH không lưu trong repo; script đọc từ biến môi trường `STI_PASS`.
 
 ## 8. App Bốc thăm thẻ (random.dbivn.io.vn)
@@ -272,3 +273,112 @@ Get-Service AirDeskTunnel
 ```
 
 > App lưu danh sách/lịch sử trong `localStorage` của từng trình duyệt, không lưu trên máy chủ. Deploy lại không làm mất dữ liệu người dùng.
+
+## 9. App Vòng Quay May Mắn (wheel.dbivn.io.vn)
+
+App **Vòng Quay May Mắn** là một SPA tĩnh, tách hoàn toàn khỏi PlayNest, không cần backend và không đụng tới SQLite/service `PlayNestApi`. Cài đặt vòng quay (tên vòng, các ô, màu, âm thanh) được lưu trong `localStorage` của từng trình duyệt.
+
+```
+Internet
+  │  HTTPS (Cloudflare proxy + TLS)
+  ▼
+Cloudflare Tunnel (AirDeskTunnel)
+  │  ingress: wheel.dbivn.io.vn → http://127.0.0.1:5196
+  ▼
+Caddy (:5196)
+  └── file_server  C:\LuckyWheel\web  (React SPA, fallback index.html)
+```
+
+| Thành phần | Vị trí |
+|---|---|
+| Source | `lucky-wheel/` |
+| Build | `lucky-wheel/dist` |
+| Frontend production | `C:\LuckyWheel\web` |
+| Cổng nội bộ | `5196` (chỉ Caddy/cloudflared) |
+| Tên miền | `https://wheel.dbivn.io.vn` |
+| Script deploy | `deploy/deploy_wheel.py` |
+
+### Deploy thường ngày
+
+```powershell
+$env:STI_HOST = "100.68.171.47"
+$env:STI_USER = "STI_HCM"
+$env:STI_PASS = "<mật khẩu SSH>"
+
+python deploy\deploy_wheel.py
+```
+
+Script sẽ: `npm run build` trong `lucky-wheel/` → zip `dist` → upload → xóa/thay nội dung `C:\LuckyWheel\web` → health check nội bộ và public. Không restart service PlayNest.
+
+Tùy chọn:
+
+```powershell
+python deploy\deploy_wheel.py --skip-build    # dùng dist hiện có
+python deploy\deploy_wheel.py --only-apply    # không build/upload, chỉ apply
+python deploy\deploy_wheel.py --setup-site    # cấu hình Caddy + Cloudflared (một lần)
+```
+
+Có thể override cấu hình bằng biến môi trường: `WHEEL_DOMAIN`, `WHEEL_PORT`, `WHEEL_REMOTE_WEB`.
+
+### Cấu hình một lần
+
+Cách nhanh (script tự backup `Caddyfile` và `config.yml`, thêm site/ingress, validate, reload/restart):
+
+```powershell
+python deploy\deploy_wheel.py --setup-site
+```
+
+Hoặc thêm thủ công.
+
+**Caddyfile** (`C:\AirDesk\caddy\Caddyfile`):
+
+```
+:5196 {
+	log
+	encode zstd gzip
+	handle {
+		root * C:/LuckyWheel/web
+		try_files {path} /index.html
+		file_server
+	}
+}
+```
+
+Reload:
+
+```powershell
+C:\AirDesk\caddy\caddy.exe validate --config C:\AirDesk\caddy\Caddyfile --adapter caddyfile
+C:\AirDesk\caddy\caddy.exe reload   --config C:\AirDesk\caddy\Caddyfile --adapter caddyfile
+```
+
+**Cloudflared ingress** (`C:\AirDesk\cloudflared\config.yml`), thêm trước fallback `http_status:404`:
+
+```yaml
+  - hostname: wheel.dbivn.io.vn
+    service: http://127.0.0.1:5196
+```
+
+```powershell
+Restart-Service AirDeskTunnel
+```
+
+**Cloudflare DNS** (dashboard → DNS → Records) — tạo thủ công nếu chưa có:
+
+| Type | Name | Target | Proxy |
+|---|---|---|---|
+| CNAME | `wheel` | `d4a2c57b-83e2-49bc-80c1-ff4cc4426e41.cfargotunnel.com` | Proxied |
+
+Máy chủ không có `cert.pem` của Cloudflare nên không dùng `cloudflared tunnel route dns`; DNS phải tạo qua dashboard hoặc Cloudflare API token.
+
+### Kiểm tra
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:5196/ -UseBasicParsing
+Invoke-WebRequest https://wheel.dbivn.io.vn/ -UseBasicParsing
+
+# nếu public lỗi 404: kiểm tra hostname trong ingress + DNS CNAME
+Get-Content C:\AirDesk\cloudflared\config.yml
+Get-Service AirDeskTunnel
+```
+
+> App lưu danh sách vòng quay, các ô và trạng thái âm thanh trong `localStorage` của từng trình duyệt, không lưu trên máy chủ. Deploy lại không làm mất dữ liệu người dùng.

@@ -4,6 +4,7 @@ import { useKidStore } from '../store/useKidStore';
 import { useSoundEffects } from '../hooks/useSoundEffects';
 import { GameCard } from '../components/ui/GameCard';
 import { DailyGiftModal } from '../components/ui/DailyGiftModal';
+import { LUCKY_WHEEL_URL } from '../config/links';
 import type { GameRoute } from '../types';
 
 const FILTERS = [
@@ -52,6 +53,15 @@ export function HomeHub({ filter, onFilter }: HomeHubProps) {
   useEffect(() => () => window.clearTimeout(quoteTimer.current), []);
   const giftClaimed = lastDailyGiftDate === new Date().toISOString().slice(0, 10);
   const games = filter === 'all' ? GAMES : GAMES.filter(game => game.category === filter);
+
+  const openGame = (route: GameRoute) => {
+    if (route === 'lucky-wheel') {
+      playClick();
+      window.open(LUCKY_WHEEL_URL, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setRoute(route);
+  };
 
   const petMascot = () => {
     const greeting = MASCOT_QUOTES[mascotHearts % MASCOT_QUOTES.length];
@@ -109,7 +119,7 @@ export function HomeHub({ filter, onFilter }: HomeHubProps) {
         <div className="game-grid">
           {games.map(game => (
             <GameCard key={game.route} title={game.title} category={game.label} art={game.art}
-              color={game.color} ink={game.ink} onPlay={() => setRoute(game.route)} />
+              color={game.color} ink={game.ink} onPlay={() => openGame(game.route)} />
           ))}
         </div>
       </section>
